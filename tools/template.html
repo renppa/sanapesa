@@ -300,9 +300,7 @@ async function renderBoard(){
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
     ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
     :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
-  let mine="";
-  if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
-  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
+  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],sbLong=null,pollT=null,pollMs=15000;
 async function loadTotals(){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;buildPlayers()}
