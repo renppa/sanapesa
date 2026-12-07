@@ -211,7 +211,7 @@ function submit(){
   const before=rankOf(points());found.push(w);foundT[w]=Date.now();const s=score(w,P);
   say(P.pang.has(w)?`Päivän sana! +${s}`:s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
   const after=rankOf(points());if(after>before)setTimeout(()=>say(`Uusi taso: ${RANKS[after][0]}`,true),1300);
-  cur="";renderEntry();renderProgress();save();
+  cur="";renderEntry();renderProgress();save(w);
 }
 const add=c=>{if(cur.length<20){cur+=c;renderEntry()}};
 $("hive").addEventListener("click",e=>{const b=e.target.closest("button");if(b)add(b.dataset.l)});
@@ -238,27 +238,29 @@ let saveT,chain=Promise.resolve();
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(async r=>{if(!r.ok)throw new Error(r.status);const s=await r.text();return s?JSON.parse(s):null});
-function save(){
+function save(word){
   lsSet(LS,JSON.stringify(found));lsSet(LS+":t",JSON.stringify(foundT));
   if(!mode||!uid||!canWrite)return;
-  if(mode==="sb"&&!nick)return;
+  if(mode==="sb"){
+    if(!nick)return;
+    const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf(p)};
+    if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word)}
+    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
+    return;
+  }
   clearTimeout(saveT);saveT=setTimeout(()=>{
     const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf(p);
-    if(mode==="sb"){
-      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300)})})).then(()=>loadSb(true)).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
-      return;
-    }
     hist[today]=p;
     const pub={d:today,p,n:wl.length,g,r,hist:{...hist},ev:evList().slice(-300),t:Date.now()};
     chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl,t:{...foundT}})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
   },700);
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(mode==="sb"&&tab==="all")loadSb(true).catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(mode==="sb"&&tab==="all")loadTotals().catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
 async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
 let seenFeed=new Set(),lastFeed="";
 async function renderFeed(){
-  const ev=[];
-  for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
+  const ev=mode==="sb"?sbEvents.map(e=>({id:e[1],nick:e[2],l:+e[3],g:!!e[4],t:+e[5]})):[];
+  if(mode!=="sb")for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
   ev.sort((a,b)=>b.t-a.t);const top=ev.slice(0,60);
   $("feedEmpty").hidden=top.length>0;
   const names=await getNames([...new Set(top.map(e=>e.id))]);
@@ -283,17 +285,30 @@ async function renderBoard(){
   if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
 }
-let sbToday={},sbTot={},sbSince="",totAt=0;
-async function loadSb(forceTot){
-  const q=`scores?select=player_id,name,day,points,words,pangrams,rank,events,updated_at&day=eq.${today}`+(sbSince?`&updated_at=gt.${encodeURIComponent(sbSince)}`:"");
-  const rows=await sbFetch(q);
-  for(const r of rows||[]){sbToday[r.player_id]=r;if(!sbSince||r.updated_at>sbSince)sbSince=r.updated_at}
-  if(forceTot||Date.now()-totAt>300000){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;totAt=Date.now()}
+let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],pollT=null,pollMs=15000;
+async function loadTotals(){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;buildPlayers()}
+function buildPlayers(){
   const by={};
   for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,tot:+x.total||0,days:+x.days||0};
-  for(const r of Object.values(sbToday)){const o=by[r.player_id]||(by[r.player_id]={id:r.player_id,tot:0,days:0});o.nick=r.name;o.d=today;o.p=+r.points||0;o.n=+r.words||0;o.g=+r.pangrams||0;o.r=+r.rank||0;o.ev=Array.isArray(r.events)?r.events:[]}
+  for(const r of Object.values(sbToday)){const o=by[r[0]]||(by[r[0]]={id:r[0],tot:0,days:0});o.nick=r[1];o.d=today;o.p=+r[2]||0;o.n=+r[3]||0;o.g=+r[4]||0;o.r=+r[5]||0}
+  const me=by[uid];if(me&&sbToday[uid]&&!sbTot[uid]){me.tot=me.p;me.days=me.p>0?1:0}
   players=Object.values(by);renderBoard();
 }
+async function loadSb(){
+  const res=await sbFetch("rpc/sync",{method:"POST",body:JSON.stringify({p_day:today,p_since:sbSince,p_ev:sbEv})});
+  if(!res)return false;
+  sbSince=res.t;
+  for(const r of res.s||[])sbToday[r[0]]=r;
+  for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
+  if(sbEv===null)sbEv=0;
+  if(sbEvents.length>60)sbEvents=sbEvents.slice(-60);
+  const changed=(res.s||[]).length+(res.e||[]).length>0;
+  if(changed)buildPlayers();
+  return changed;
+}
+function schedule(){clearTimeout(pollT);if(!document.hidden)pollT=setTimeout(poll,pollMs)}
+async function poll(){let ch=false;try{ch=await loadSb()}catch(e){}pollMs=ch?15000:Math.min(Math.round(pollMs*1.5),60000);schedule()}
+function pollNow(){pollMs=15000;clearTimeout(pollT);return poll()}
 function showNick(){
   const f=$("nick");f.hidden=false;$("nickIn").value=nick;
   $("lbnote").textContent=nick?"":"Anna nimimerkki, niin pisteesi näkyvät tulostaululla kaikille. Löytämäsi sanat eivät näy muille.";
@@ -305,10 +320,10 @@ async function startSb(){
   if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));lsSet("sanapesa:pid",uid)}
   nick=lsGet("sanapesa:nick")||"";
   if(nick)nickNote();else showNick();
-  try{await loadSb(true)}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
-  if(nick&&found.length)save();
-  setInterval(()=>{if(!document.hidden)loadSb().catch(()=>{})},10000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadSb().catch(()=>{})});
+  try{await Promise.all([loadSb(),loadTotals()]);buildPlayers()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
+  if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]!==points()))save();
+  schedule();
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(pollT);else pollNow()});
 }
 (async()=>{
   if(!window.claude){startSb();return}
