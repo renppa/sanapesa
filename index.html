@@ -70,7 +70,7 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .msg span{background:var(--ink);color:var(--bg);padding:4px 12px;border-radius:6px;animation:pop .25s}
 .msg span.good{background:var(--acc);color:var(--accInk)}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
-.hive{--b:clamp(64px,21vw,86px);position:relative;width:calc(var(--b)*3.394);height:calc(var(--b)*3.03)}
+.hive{--b:clamp(64px,21vw,86px);--g:calc(var(--b)*1.14);position:relative;width:calc(var(--g)*2.258 + var(--b));height:calc(var(--g)*1.879 + var(--b))}
 .hive button{position:absolute;width:var(--b);height:var(--b);border-radius:50%;background:var(--tile);font-size:clamp(30px,10vw,42px);font-weight:500;text-transform:uppercase;transition:transform .1s}
 .hive button:active{transform:scale(.9)}
 .hive button.mid{background:var(--acc);color:var(--accInk)}
@@ -176,7 +176,7 @@ const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>
 
 function renderHive(){
   const pos=[[.667,0],[1.727,0],[.136,.939],[2.258,.939],[.667,1.879],[1.727,1.879]];
-  const at=(x,y)=>`left:calc(var(--b)*${x});top:calc(var(--b)*${y})`;
+  const at=(x,y)=>`left:calc(var(--g)*${x});top:calc(var(--g)*${y})`;
   let h=`<button class="mid" style="${at(1.197,.939)}" data-l="${P.center}">${P.center}</button>`;
   outer.forEach((c,i)=>h+=`<button style="${at(pos[i][0],pos[i][1])}" data-l="${c}">${c}</button>`);
   $("hive").innerHTML=h;
