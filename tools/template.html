@@ -155,7 +155,8 @@ const dayIdx=s=>Math.round((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10
 function puzzleFor(dateStr){
   const code=DATA.p[((dayIdx(dateStr)%DATA.p.length)+DATA.p.length)%DATA.p.length];
   const letters=code.slice(0,7).split(""),center=code[7];const set=new Set(letters);
-  const words=DATA.w.filter(w=>w.includes(center)&&[...w].every(c=>set.has(c)));
+  const src=(DATA.o&&DATA.o[dateStr])||DATA.w;
+  const words=src.filter(w=>w.includes(center)&&[...w].every(c=>set.has(c)));
   const pang=words.filter(w=>new Set(w).size===7);
   return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
 }
