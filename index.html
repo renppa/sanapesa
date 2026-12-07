@@ -273,7 +273,7 @@ async function renderFeed(){
   const names=await getNames([...new Set(top.map(e=>e.id))]);
   const nm=e=>e.nick||(names[e.id]&&names[e.id].name)||"Pelaaja";
   const first=!seenFeed.size;
-  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span><time>${hhmm(e.t)}</time></li>`}).join("");
+  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span></li>`}).join("");
   if(html!==lastFeed){$("feed").innerHTML=html;lastFeed=html}
 }
 async function renderLongest(){
@@ -282,7 +282,7 @@ async function renderLongest(){
   else for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.l>=4&&(!L||+e.l>L.l||(+e.l===L.l&&+e.t<L.t)))L={id:x.id,nick:x.nick,l:+e.l,t:+e.t}}}
   if(!L){$("longest").innerHTML='<p class="empty">Ei vielä löytöjä tänään.</p>';return}
   const names=await getNames([L.id]);const n=L.nick||(names[L.id]&&names[L.id].name)||"Pelaaja";
-  $("longest").innerHTML=`<div class="big"><b>${esc(n)}</b><span>${L.l}<small>kirjainta</small></span></div><p class="note">Löytyi klo ${hhmm(L.t)}</p>`;
+  $("longest").innerHTML=`<div class="big"><b>${esc(n)}</b><span>${L.l}<small>kirjainta</small></span></div>`;
 }
 async function renderBoard(){
   renderFeed();renderLongest();
