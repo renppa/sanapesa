@@ -261,7 +261,7 @@ let seenFeed=new Set(),lastFeed="";
 async function renderFeed(){
   const ev=mode==="sb"?sbEvents.map(e=>({id:e[1],nick:e[2],l:+e[3],g:!!e[4],t:+e[5]})):[];
   if(mode!=="sb")for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
-  ev.sort((a,b)=>b.t-a.t);const top=ev.slice(0,60);
+  ev.sort((a,b)=>b.t-a.t);const top=ev.slice(0,20);
   $("feedEmpty").hidden=top.length>0;
   const names=await getNames([...new Set(top.map(e=>e.id))]);
   const nm=e=>e.nick||(names[e.id]&&names[e.id].name)||"Pelaaja";
@@ -301,7 +301,7 @@ async function loadSb(){
   for(const r of res.s||[])sbToday[r[0]]=r;
   for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
   if(sbEv===null)sbEv=0;
-  if(sbEvents.length>60)sbEvents=sbEvents.slice(-60);
+  if(sbEvents.length>20)sbEvents=sbEvents.slice(-20);
   const changed=(res.s||[]).length+(res.e||[]).length>0;
   if(changed)buildPlayers();
   return changed;
