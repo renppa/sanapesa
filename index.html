@@ -27,7 +27,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
 .date{color:var(--mute);font-size:17px}
-.rank{text-align:center;margin:26px 0 10px;color:var(--acc);font-size:20px}
+.rank{text-align:center;margin:4px 0 10px;color:var(--acc);font-size:20px}
 .rank b{margin-left:6px}
 .prog{display:flex;align-items:center;gap:10px}
 .track{flex:1;position:relative;height:44px;display:flex;align-items:center;justify-content:space-between}
@@ -49,7 +49,6 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .found[open] .fw{display:none}
 </style>
 <div class="wrap">
-  <div class="top"><h1>Sanapesä</h1><span class="date" id="date"></span></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
   <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
@@ -148,7 +147,6 @@ let found=[];let cur="";let outer=P.letters.filter(c=>c!==P.center);
 const LS="sanapesa:"+today;
 try{found=JSON.parse(localStorage.getItem(LS)||"[]").filter(w=>P.words.has(w))}catch(e){}
 
-$("date").textContent=new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",weekday:"long",day:"numeric",month:"long"}).format(new Date());
 const points=()=>found.reduce((a,w)=>a+score(w,P),0);
 const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>=r[1])i=k});return i};
 
