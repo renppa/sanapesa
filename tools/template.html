@@ -51,7 +51,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01e
   <div class="top"><h1>Sanapesä</h1><span class="date" id="date"></span></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
-  <details class="found" id="found"><summary><span id="fsum">Ei vielä löydettyjä sanoja</span></summary><ul class="flist" id="flist"></ul></details>
+  <details class="found" id="found"><summary><span id="fsum"></span></summary><ul class="flist" id="flist"></ul></details>
 
 <style>
 .play{display:grid;justify-items:center;padding:36px 0 8px}
@@ -178,7 +178,7 @@ function renderProgress(){
   if(ri<RANKS.length-1){const need=Math.ceil(RANKS[ri+1][1]/100*MAX)-p;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} pistettä tasoon ${RANKS[ri+1][0]}`}
   else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
   const sorted=[...found].sort((a,b)=>a.localeCompare(b,"fi"));
-  $("fsum").textContent=found.length?`${found.length}/${P.list.length} · `+[...found].reverse().join(" "):`Ei vielä löydettyjä sanoja · ${P.list.length} sanaa piilossa`;
+  $("fsum").textContent=found.length?`${found.length}/${P.list.length} · `+[...found].reverse().join(" "):"";
   $("flist").innerHTML=sorted.map(w=>`<li class="${P.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
 }
 let mt;
