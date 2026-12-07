@@ -167,7 +167,7 @@ function renderProgress(){
   if(ri<RANKS.length-1){const need=Math.ceil(RANKS[ri+1][1]/100*MAX)-p;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} pistettä tasoon ${RANKS[ri+1][0]}`}
   else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
   const sorted=[...found].sort((a,b)=>a.localeCompare(b,"fi"));
-  $("fsum").textContent=found.length?`${found.length}/${P.list.length} · `+[...found].reverse().join(" "):"";
+  $("fsum").textContent=found.length?`${found.length} · `+[...found].reverse().join(" "):"";
   $("flist").innerHTML=sorted.map(w=>`<li class="${P.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
 }
 let mt;
