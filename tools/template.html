@@ -35,6 +35,9 @@ body.past .rank,body.past .prog{display:none}
 body.past .entry,body.past .msg,body.past .ctrls{visibility:hidden}
 body.past .hive button{cursor:default}body.past .hive button:active{transform:none}
 .found .miss{opacity:.6}
+.hidebtn{margin:0 18px 14px;background:var(--accInk);color:#fff;height:36px;padding:0 16px;border-radius:18px;font-size:14px;font-weight:600}
+body.past .hidebtn{display:none}
+.found .veil{opacity:.75;font-weight:500}
 .rank{text-align:center;margin:4px 0 8px;color:var(--acc);font-size:15px}
 .rank b{margin-left:6px}
 .prog{display:flex;align-items:center;gap:10px}
@@ -67,7 +70,7 @@ body.past .hive button{cursor:default}body.past .hive button:active{transform:no
   <div class="daynav"><button type="button" id="prevD" aria-label="Edellinen päivä">‹</button><span id="dlabel"></span><button type="button" id="nextD" aria-label="Seuraava päivä">›</button></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
-  <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
+  <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p><button type="button" class="hidebtn" id="hideW">Onko sulla joku homma kesken?</button></details>
 
 <style>
 .play{display:grid;justify-items:center;padding:clamp(100px,25vh,280px) 0 8px}
@@ -181,6 +184,7 @@ function puzzleFor(dateStr){
   return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
 }
 let bonusOn=false,bonus=new Set();
+let hideW=false;try{hideW=localStorage.getItem("sanapesa:hide")==="1"}catch(e){}
 const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)&&(!bonusOn||bonus.has(w))?7:0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -219,8 +223,15 @@ function renderProgress(){
   else $("next").style.visibility="hidden";
   const ordered=[...found.filter(w=>P.pang.has(w)),...[...found].reverse().filter(w=>!P.pang.has(w))];
   const html=ordered.map(w=>P.pang.has(w)?`<b>${esc(w)}</b>`:esc(w)).join(", ");
-  $("fsum").innerHTML=found.length?`<span class="fw">${html}</span>`:"";
-  $("flist").innerHTML=html;
+  if(hideW){
+    $("fsum").innerHTML=found.length?`<span class="fw veil">Sanat piilotettu</span>`:"";
+    $("flist").innerHTML=found.length?`<span class="veil">Sanat on piilotettu muilta katsojilta.</span>`:"";
+    $("hideW").textContent="Näytä sanat";
+  }else{
+    $("fsum").innerHTML=found.length?`<span class="fw">${html}</span>`:"";
+    $("flist").innerHTML=html;
+    $("hideW").textContent="Onko sulla joku homma kesken?";
+  }
 }
 let mt;
 function say(t,good){clearTimeout(mt);$("msg").innerHTML=`<span class="${good?"good":""}">${esc(t)}</span>`;mt=setTimeout(()=>$("msg").innerHTML="",1800)}
@@ -269,6 +280,7 @@ function renderDay(){
   const html=words.map(w=>{const s=Q.pang.has(w)?`<b>${esc(w)}</b>`:esc(w);return mine.size&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
   $("fsum").innerHTML=`<span class="fw">${html}</span>`;$("flist").innerHTML=html;$("found").open=true;
 }
+$("hideW").onclick=()=>{hideW=!hideW;try{localStorage.setItem("sanapesa:hide",hideW?"1":"0")}catch(e){}if(hideW)$("found").open=false;renderProgress()};
 $("prevD").onclick=()=>{view=addDays(view,-1);renderDay()};
 $("nextD").onclick=()=>{if(view<today){view=addDays(view,1);renderDay()}};
 function tick(){if(hkiDate()!==today){$("foot").textContent="Uusi kenno on valmis, ladataan…";setTimeout(()=>location.reload(),1500+Math.random()*20000)}}
