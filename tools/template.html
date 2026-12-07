@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanapesä</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lämmin, leikkisä mutta siisti päivittäinen sanapeli työkavereille
+   IDEA: hunajakenno – seitsemän kennoa, keskimmäinen pakollinen
+   PICTURE: itse kenno on kuva, iso ja keskellä, tulostaulu sen alla
+   COLOUR and TYPE: lämmin tummanruskea tai kerma, korallinpunainen aksentti; Jost
+   LAYOUT: yksi kapea pelipalsta, alla tulostaulu ja eilisen sanat */
+:root{color-scheme:light dark;--bg:light-dark(#f7f0ea,#262222);--ink:light-dark(#2b2220,#f6dccd);--mute:light-dark(#8a7a73,#a8938a);--tile:light-dark(#e7dbd3,#4a4241);--line:light-dark(#ddd0c7,#3d3635);--acc:#fb5a49;--accInk:#2a1512;--card:light-dark(#fffaf6,#2e2928)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+.date{color:var(--mute);font-size:14px}
+.rank{text-align:center;margin:22px 0 8px;color:var(--acc);font-size:15px}
+.rank b{margin-left:6px}
+.prog{display:flex;align-items:center;gap:10px}
+.track{flex:1;position:relative;height:32px;display:flex;align-items:center;justify-content:space-between}
+.track::before{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;background:var(--line);transform:translateY(-50%)}
+.track .fill{position:absolute;left:6px;top:50%;height:2px;background:var(--acc);transform:translateY(-50%);transition:width .4s}
+.dot{position:relative;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.on{background:var(--acc)}
+.dot.cur{width:32px;height:32px;margin:0 -10px;background:var(--acc);color:var(--accInk);font-size:12px;font-weight:600;display:grid;place-items:center}
+.next{display:flex;align-items:center;gap:6px;color:var(--acc);font-weight:500;white-space:nowrap}
+.next i{width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;font-style:normal;font-weight:700}
+.found{margin-top:14px;background:var(--acc);color:var(--accInk);border-radius:8px}
+.found summary{list-style:none;padding:10px 18px;font-weight:600;display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.found summary::-webkit-details-marker{display:none}
+.found summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.found summary::after{content:"▾";flex:none}
+.found[open] summary::after{content:"▴"}
+.flist{columns:3 9em;padding:4px 18px 16px;margin:0;list-style:none;font-weight:500}
+.flist li.pg{font-weight:700;text-decoration:underline}
+</style>
+<div class="wrap">
+  <div class="top"><h1>Sanapesä</h1><span class="date" id="date"></span></div>
+  <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
+  <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
+  <details class="found" id="found"><summary><span id="fsum">Ei vielä löydettyjä sanoja</span></summary><ul class="flist" id="flist"></ul></details>
+
+<style>
+.play{display:grid;justify-items:center;padding:36px 0 8px}
+.entry{min-height:56px;font-size:clamp(26px,6vw,34px);font-weight:500;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.entry .c{color:var(--acc)}.entry .x{opacity:.35}
+.caret{width:2px;height:40px;background:var(--acc);margin-left:2px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.msg{height:30px;margin:4px 0 10px;font-size:15px;font-weight:600}
+.msg span{background:var(--ink);color:var(--bg);padding:4px 12px;border-radius:6px;animation:pop .25s}
+.msg span.good{background:var(--acc);color:var(--accInk)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.hive{position:relative;width:224px;height:200px}
+.hive button{position:absolute;width:66px;height:66px;border-radius:50%;background:var(--tile);font-size:28px;font-weight:500;text-transform:uppercase;transition:transform .1s}
+.hive button:active{transform:scale(.9)}
+.hive button.mid{background:var(--acc);color:var(--accInk)}
+.ctrls{display:flex;gap:18px;align-items:center;margin-top:30px}
+.pill{background:var(--acc);color:var(--accInk);height:44px;padding:0 28px;border-radius:22px;font-size:17px;font-weight:500}
+.round{width:54px;height:54px;border-radius:50%;background:var(--tile);display:grid;place-items:center}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+  <section class="play" aria-label="Peli">
+    <div class="entry" id="entry" aria-live="polite"><span class="caret"></span></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="hive" id="hive"></div>
+    <div class="ctrls">
+      <button class="pill" id="del">Poista</button>
+      <button class="round" id="shuf" aria-label="Sekoita kirjaimet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg></button>
+      <button class="pill" id="ent">Syötä</button>
+    </div>
+  </section>
+
+<style>
+.board{margin-top:48px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,3vw,26px)}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h2{font-size:24px;margin:0;line-height:1.1}
+.tabs{display:flex;background:var(--tile);border-radius:22px;padding:3px}
+.tabs button{height:38px;padding:0 16px;border-radius:19px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk);font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:16px}
+th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line)}
+th.n,td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.pos{width:2.5em;color:var(--mute);font-weight:600}
+tr.me td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius:0 8px 8px 0}
+.tag{display:inline-block;font-size:12px;background:var(--acc);color:var(--accInk);border-radius:10px;padding:0 8px;margin-left:8px;vertical-align:2px;font-weight:600}
+.empty{color:var(--mute);padding:18px 4px 6px;margin:0}
+.note{color:var(--mute);font-size:13px;margin:12px 0 0}
+</style>
+  <section class="board" aria-labelledby="lbh">
+    <div class="bh"><h2 id="lbh">Tulostaulu</h2>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Kaikki ajat</button></div></div>
+    <div id="lb"><p class="empty">Ladataan tulostaulua…</p></div>
+    <p class="note" id="lbnote">Tulostaululla näkyvät nimesi, pisteesi ja sanojen määrä. Löytämäsi sanat pysyvät vain sinun nähtävinäsi.</p>
+  </section>
+
+<style>
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.more details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+.more summary{font-weight:600;cursor:pointer;font-size:17px}
+.more p,.more li{color:var(--ink);font-size:15px}
+.yw{columns:2 8em;padding:0;list-style:none;margin:10px 0 0}
+.yw .pg{color:var(--acc);font-weight:700}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin:28px 0 8px}
+</style>
+  <div class="more">
+    <details><summary>Säännöt</summary>
+      <ul><li>Tee vähintään 4 kirjaimen sanoja kennon kirjaimista.</li><li>Jokaisessa sanassa on oltava keskikirjain.</li><li>Kirjaimia saa käyttää monta kertaa.</li><li>Kelpaavat perusmuodot: substantiivit yksikön nominatiivissa, verbit perusmuodossa.</li><li>4 kirjaimen sana = 1 piste, pidemmästä saa pisteen per kirjain.</li><li>Päivän sanassa on kaikki seitsemän kirjainta, ja siitä saa 7 lisäpistettä.</li></ul></details>
+    <details id="yd"><summary>Eilisen sanat</summary><p id="yinfo"></p><ul class="yw" id="ywords"></ul></details>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const DATA=__DATA__;
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RANKS=[["Aloittelija",0],["Noviisi",2],["Kokelas",5],["Harrastaja",10],["Taitaja",20],["Osaaja",32],["Mestari",45],["Velho",60],["Sanaseppo",80]];
+const EPOCH=Date.UTC(2026,0,1);
+const hkiDate=(off=0)=>{const d=new Date(Date.now()+off*864e5);return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Helsinki"}).format(d)};
+const dayIdx=s=>Math.round((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-EPOCH)/864e5);
+function puzzleFor(dateStr){
+  const code=DATA.p[((dayIdx(dateStr)%DATA.p.length)+DATA.p.length)%DATA.p.length];
+  const letters=code.slice(0,7).split(""),center=code[7];const set=new Set(letters);
+  const words=DATA.w.filter(w=>w.includes(center)&&[...w].every(c=>set.has(c)));
+  const pang=words.filter(w=>new Set(w).size===7);
+  return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
+}
+const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)?7:0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let today=hkiDate();let P=puzzleFor(today);
+const MAX=P.list.reduce((a,w)=>a+score(w,P),0);
+let found=[];let cur="";let outer=P.letters.filter(c=>c!==P.center);
+const LS="sanapesa:"+today;
+try{found=JSON.parse(localStorage.getItem(LS)||"[]").filter(w=>P.words.has(w))}catch(e){}
+
+$("date").textContent=new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",weekday:"long",day:"numeric",month:"long"}).format(new Date());
+const points=()=>found.reduce((a,w)=>a+score(w,P),0);
+const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>=r[1])i=k});return i};
+
+function renderHive(){
+  const pos=[[44,0],[114,0],[9,62],[149,62],[44,124],[114,124]];
+  let h=`<button class="mid" style="left:79px;top:62px" data-l="${P.center}">${P.center}</button>`;
+  outer.forEach((c,i)=>h+=`<button style="left:${pos[i][0]}px;top:${pos[i][1]}px" data-l="${c}">${c}</button>`);
+  $("hive").innerHTML=h;
+}
+function renderEntry(){
+  $("entry").innerHTML=[...cur].map(c=>`<span class="${c===P.center?"c":P.letters.includes(c)?"":"x"}">${esc(c)}</span>`).join("")+'<span class="caret"></span>';
+}
+function renderProgress(){
+  const p=points(),ri=rankOf(p);
+  $("pct").textContent=(MAX?Math.floor(p/MAX*100):0)+"%";$("rname").textContent=RANKS[ri][0];
+  $("track").innerHTML=RANKS.map((r,i)=>i===ri?`<span class="dot cur">${p}</span>`:`<span class="dot ${i<ri?"on":""}"></span>`).join("");
+  if(ri<RANKS.length-1){const need=Math.ceil(RANKS[ri+1][1]/100*MAX)-p;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} pistettä tasoon ${RANKS[ri+1][0]}`}
+  else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
+  const sorted=[...found].sort((a,b)=>a.localeCompare(b,"fi"));
+  $("fsum").textContent=found.length?`${found.length}/${P.list.length} · `+[...found].reverse().join(" "):`Ei vielä löydettyjä sanoja · ${P.list.length} sanaa piilossa`;
+  $("flist").innerHTML=sorted.map(w=>`<li class="${P.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
+}
+let mt;
+function say(t,good){clearTimeout(mt);$("msg").innerHTML=`<span class="${good?"good":""}">${esc(t)}</span>`;mt=setTimeout(()=>$("msg").innerHTML="",1800)}
+function bad(t){say(t);const e=$("entry");e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake");cur="";setTimeout(renderEntry,300)}
+function submit(){
+  const w=cur;if(!w)return;
+  if(w.length<4)return bad("Liian lyhyt");
+  if(![...w].every(c=>P.letters.includes(c)))return bad("Vääriä kirjaimia");
+  if(!w.includes(P.center))return bad("Keskikirjain puuttuu");
+  if(found.includes(w))return bad("Löysit jo tämän");
+  if(!P.words.has(w))return bad("Ei sanalistalla");
+  const before=rankOf(points());found.push(w);const s=score(w,P);
+  say(P.pang.has(w)?`Päivän sana! +${s}`:s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
+  const after=rankOf(points());if(after>before)setTimeout(()=>say(`Uusi taso: ${RANKS[after][0]}`,true),1300);
+  cur="";renderEntry();renderProgress();save();
+}
+const add=c=>{if(cur.length<20){cur+=c;renderEntry()}};
+$("hive").addEventListener("click",e=>{const b=e.target.closest("button");if(b)add(b.dataset.l)});
+$("del").onclick=()=>{cur=cur.slice(0,-1);renderEntry()};
+$("ent").onclick=submit;
+$("shuf").onclick=()=>{for(let i=outer.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[outer[i],outer[j]]=[outer[j],outer[i]]}renderHive()};
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea"))return;
+  if(e.key==="Enter"){if(e.target.closest("button,summary"))return;e.preventDefault();submit()}
+  else if(e.key==="Backspace"){e.preventDefault();cur=cur.slice(0,-1);renderEntry()}
+  else if(/^[a-zåäö]$/i.test(e.key)){add(e.key.toLowerCase())}
+  else if(e.key===" "&&!e.target.closest("button,summary")){e.preventDefault();$("shuf").click()}
+});
+
+/* eilinen */
+const yd=hkiDate(-1),Y=puzzleFor(yd);
+$("yinfo").innerHTML=`Kirjaimet <b>${Y.letters.map(c=>c===Y.center?`<span style="color:var(--acc)">${c.toUpperCase()}</span>`:c.toUpperCase()).join(" ")}</b> · ${Y.list.length} sanaa. Päivän sana: <b>${[...Y.pang].map(esc).join(", ")}</b>`;
+$("ywords").innerHTML=Y.list.map(w=>`<li class="${Y.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
+function tick(){const n=new Date();const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(n).split(":");const left=24*60-(+parts[0]*60+ +parts[1]);$("foot").textContent=`Uusi kenno ${Math.floor(left/60)} h ${left%60} min päästä · sanalistalla ${DATA.w.length} sanaa`;if(hkiDate()!==today)location.hash="";}
+tick();setInterval(tick,30000);
+
+renderHive();renderEntry();renderProgress();
+
+/* tallennus ja tulostaulu */
+let db=null,user=null,uid=null,hist={},canWrite=true,players=[],tab="day";
+let saveT,chain=Promise.resolve();
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(found))}catch(e){}
+  if(!db||!uid||!canWrite)return;
+  clearTimeout(saveT);saveT=setTimeout(()=>{
+    const p=points(),wl=[...found];hist[today]=p;
+    const pub={d:today,p,n:wl.length,g:wl.filter(w=>P.pang.has(w)).length,r:rankOf(p),hist:{...hist},t:Date.now()};
+    chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
+  },700);
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
+async function renderBoard(){
+  let rows;
+  if(tab==="day")rows=players.filter(x=>x.d===today&&x.p>0).sort((a,b)=>b.p-a.p||b.n-a.n);
+  else rows=players.map(x=>{const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
+  if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Ei vielä tuloksia."}</p>`;return}
+  let names={};try{if(user)names=await user.profiles(rows.map(r=>r.id))||{}}catch(e){}
+  const nm=r=>(names[r.id]&&names[r.id].name)||"Pelaaja";
+  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th>Taso</th><th class="n">Sanat</th><th class="n">Pisteet</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pisteet</th></tr>`;
+  const body=rows.slice(0,50).map((r,i)=>tab==="day"
+    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}</td><td>${esc((RANKS[+r.r]||RANKS[0])[0])}</td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
+    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
+  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+(async()=>{
+  try{[db,user]=await Promise.all([window.claude?claude.use("db"):null,window.claude?claude.use("user"):null])}catch(e){}
+  if(!db){$("lb").innerHTML='<p class="empty">Tulostaulu ei ole käytettävissä tässä näkymässä. Peli toimii silti, ja edistyksesi tallentuu tähän selaimeen.</p>';return}
+  try{uid=user?await user.id():null}catch(e){}
+  if(uid){
+    try{const s=await db.doc("players/"+uid).get();if(s.exists){const d=s.data();hist={...(d.hist||{})}}}catch(e){}
+    try{const s=await db.doc(`data/users/${uid}/progress`).get();if(s.exists){const d=s.data();if(d.d===today&&Array.isArray(d.w)){const m=new Set([...found,...d.w.filter(w=>P.words.has(w))]);if(m.size!==found.length){found=[...m];renderProgress()}}}}catch(e){}
+    if(found.length&&(hist[today]||0)!==points())save();
+  }
+  const timer=setTimeout(()=>{if(!players.length)$("lb").innerHTML='<p class="empty">Tulostaulua ei saada vielä ladattua.</p>'},10000);
+  db.collection("players").onSnapshot(snap=>{clearTimeout(timer);players=snap.docs.map(d=>({id:d.id,...d.data()}));renderBoard()},()=>{clearTimeout(timer);$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'});
+})();
+}
+</script>
+</body>
+</html>
