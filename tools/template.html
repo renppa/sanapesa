@@ -234,7 +234,7 @@ let mode=null,db=null,user=null,uid=null,hist={},canWrite=true,players=[],tab="d
 let saveT,chain=Promise.resolve();
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(r=>{if(!r.ok)throw new Error(r.status);return r.status===204||r.status===201?null:r.json()});
+const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(async r=>{if(!r.ok)throw new Error(r.status);const s=await r.text();return s?JSON.parse(s):null});
 function save(){
   lsSet(LS,JSON.stringify(found));lsSet(LS+":t",JSON.stringify(foundT));
   if(!mode||!uid||!canWrite)return;
@@ -242,7 +242,7 @@ function save(){
   clearTimeout(saveT);saveT=setTimeout(()=>{
     const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf(p);
     if(mode==="sb"){
-      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300),updated_at:new Date().toISOString()})})).then(loadSb).catch(()=>{$("lbnote").textContent="Pisteiden tallennus epäonnistui. Yritetään uudelleen seuraavan sanan kohdalla."});
+      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300),updated_at:new Date().toISOString()})})).then(loadSb).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
       return;
     }
     hist[today]=p;
