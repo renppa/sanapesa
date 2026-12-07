@@ -9,16 +9,16 @@
 <style>
 /* VOICE: lämmin, leikkisä mutta siisti päivittäinen sanapeli työkavereille
    IDEA: hunajakenno – seitsemän kennoa, keskimmäinen pakollinen
-   PICTURE: itse kenno on kuva, iso ja keskellä, tulostaulu sen alla
+   PICTURE: itse kenno on kuva, iso ja keskellä
    COLOUR and TYPE: lämmin tummanruskea tai kerma, korallinpunainen aksentti; Jost
-   LAYOUT: yksi kapea pelipalsta, alla tulostaulu ja eilisen sanat */
+   LAYOUT: vasemmalla tulostaulu, keskellä peli, oikealla liveseuranta; kapealla peli ensin */
 :root{color-scheme:light dark;--bg:light-dark(#f7f0ea,#262222);--ink:light-dark(#2b2220,#f6dccd);--mute:light-dark(#8a7a73,#a8938a);--tile:light-dark(#e7dbd3,#4a4241);--line:light-dark(#ddd0c7,#3d3635);--acc:#fb5a49;--accInk:#2a1512;--card:light-dark(#fffaf6,#2e2928)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{max-width:820px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
+.wrap{max-width:1480px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -48,7 +48,14 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .found b{font-weight:800}
 .found[open] .fw{display:none}
 </style>
-<div class="wrap">
+<div class="wrap layout">
+<style>
+.layout{display:grid;gap:24px}
+.game{order:-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,2vw,22px)}
+@media(min-width:1100px){.layout{grid-template-columns:minmax(260px,1fr) minmax(0,600px) minmax(260px,1fr);align-items:start}.game{order:0}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+</style>
+  <main class="game">
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
   <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
@@ -83,9 +90,11 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
       <button class="pill" id="ent">Syötä</button>
     </div>
   </section>
+  <p class="foot" id="foot"></p>
+  </main>
 
 <style>
-.board{margin-top:48px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,3vw,26px)}
+@media(min-width:1100px){.board{order:-1}}
 .bh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h2{font-size:24px;margin:0;line-height:1.1}
 .tabs{display:flex;background:var(--tile);border-radius:22px;padding:3px}
@@ -107,18 +116,30 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input{flex:1 1 180px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 18px}
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
-  <section class="board" aria-labelledby="lbh">
+  <aside class="board card side" aria-labelledby="lbh">
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Kaikki ajat</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
     <div id="lb"><p class="empty">Ladataan tulostaulua…</p></div>
     <p class="note" id="lbnote">Tulostaululla näkyvät nimesi, pisteesi ja sanojen määrä. Löytämäsi sanat pysyvät vain sinun nähtävinäsi.</p>
-  </section>
+  </aside>
 
 <style>
-.foot{color:var(--mute);font-size:13px;text-align:center;margin:28px 0 8px}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin:20px 0 0}
+.feed{list-style:none;margin:12px 0 0;padding:0}
+.feed li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.feed li.new{animation:pop .4s}
+.feed li time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.feed li.pg{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px;padding-inline:10px;font-weight:600}
+.livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.sub{display:block;font-size:13px;color:var(--mute)}
 </style>
-  <p class="foot" id="foot"></p>
+  <aside class="live card side" aria-labelledby="lvh">
+    <h2 id="lvh"><span class="livedot" aria-hidden="true"></span>Live</h2>
+    <ol class="feed" id="feed" aria-live="polite"></ol>
+    <p class="empty" id="feedEmpty">Täällä näkyy, kun joku löytää sanan.</p>
+  </aside>
 </div>
 
 <script>
@@ -146,6 +167,9 @@ const MAX=P.list.reduce((a,w)=>a+score(w,P),0);
 let found=[];let cur="";let outer=P.letters.filter(c=>c!==P.center);
 const LS="sanapesa:"+today;
 try{found=JSON.parse(localStorage.getItem(LS)||"[]").filter(w=>P.words.has(w))}catch(e){}
+let foundT={};try{foundT=JSON.parse(localStorage.getItem(LS+":t")||"{}")||{}}catch(e){}
+const evList=()=>found.filter(w=>foundT[w]).map(w=>({l:w.length,g:P.pang.has(w)?1:0,t:foundT[w]}));
+const hhmm=ts=>new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(ts)).replace(".",":");
 
 const points=()=>found.reduce((a,w)=>a+score(w,P),0);
 const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>=r[1])i=k});return i};
@@ -181,7 +205,7 @@ function submit(){
   if(!w.includes(P.center))return bad("Keskikirjain puuttuu");
   if(found.includes(w))return bad("Löysit jo tämän");
   if(!P.words.has(w))return bad("Ei sanalistalla");
-  const before=rankOf(points());found.push(w);const s=score(w,P);
+  const before=rankOf(points());found.push(w);foundT[w]=Date.now();const s=score(w,P);
   say(P.pang.has(w)?`Päivän sana! +${s}`:s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
   const after=rankOf(points());if(after>before)setTimeout(()=>say(`Uusi taso: ${RANKS[after][0]}`,true),1300);
   cur="";renderEntry();renderProgress();save();
@@ -212,38 +236,53 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(r=>{if(!r.ok)throw new Error(r.status);return r.status===204||r.status===201?null:r.json()});
 function save(){
-  lsSet(LS,JSON.stringify(found));
+  lsSet(LS,JSON.stringify(found));lsSet(LS+":t",JSON.stringify(foundT));
   if(!mode||!uid||!canWrite)return;
   if(mode==="sb"&&!nick)return;
   clearTimeout(saveT);saveT=setTimeout(()=>{
     const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf(p);
     if(mode==="sb"){
-      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,updated_at:new Date().toISOString()})})).then(loadSb).catch(()=>{$("lbnote").textContent="Pisteiden tallennus epäonnistui. Yritetään uudelleen seuraavan sanan kohdalla."});
+      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300),updated_at:new Date().toISOString()})})).then(loadSb).catch(()=>{$("lbnote").textContent="Pisteiden tallennus epäonnistui. Yritetään uudelleen seuraavan sanan kohdalla."});
       return;
     }
     hist[today]=p;
-    const pub={d:today,p,n:wl.length,g,r,hist:{...hist},t:Date.now()};
-    chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
+    const pub={d:today,p,n:wl.length,g,r,hist:{...hist},ev:evList().slice(-300),t:Date.now()};
+    chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl,t:{...foundT}})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
   },700);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
+async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
+let seenFeed=new Set(),lastFeed="";
+async function renderFeed(){
+  const ev=[];
+  for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
+  ev.sort((a,b)=>b.t-a.t);const top=ev.slice(0,60);
+  $("feedEmpty").hidden=top.length>0;
+  const names=await getNames([...new Set(top.map(e=>e.id))]);
+  const nm=e=>e.nick||(names[e.id]&&names[e.id].name)||"Pelaaja";
+  const first=!seenFeed.size;
+  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span><time>${hhmm(e.t)}</time></li>`}).join("");
+  if(html!==lastFeed){$("feed").innerHTML=html;lastFeed=html}
+}
 async function renderBoard(){
+  renderFeed();
   let rows;
   if(tab==="day")rows=players.filter(x=>x.d===today&&x.p>0).sort((a,b)=>b.p-a.p||b.n-a.n);
   else rows=players.map(x=>{const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
   if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Ei vielä tuloksia."}</p>`;return}
-  let names={};try{if(user&&mode==="db")names=await user.profiles(rows.map(r=>r.id))||{}}catch(e){}
+  const names=await getNames(rows.map(r=>r.id));
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
-  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th>Taso</th><th class="n">Sanat</th><th class="n">Pisteet</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pisteet</th></tr>`;
+  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pisteet</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
-    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}</td><td>${esc((RANKS[+r.r]||RANKS[0])[0])}</td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
+    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc((RANKS[+r.r]||RANKS[0])[0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
     :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 async function loadSb(){
-  const rows=await sbFetch("scores?select=player_id,name,day,points,words,pangrams,rank,updated_at&order=updated_at.asc&limit=10000");
+  const [rows,evr]=await Promise.all([sbFetch("scores?select=player_id,name,day,points,words,pangrams,rank,updated_at&order=updated_at.asc&limit=10000"),sbFetch(`scores?select=player_id,events&day=eq.${today}`)]);
+  const evBy={};for(const e of evr||[])evBy[e.player_id]=e.events;
   const by={};
-  for(const r of rows||[]){const o=by[r.player_id]||(by[r.player_id]={id:r.player_id,hist:{}});o.nick=r.name;o.hist[r.day]=+r.points||0;if(r.day===today){o.d=today;o.p=+r.points||0;o.n=+r.words||0;o.g=+r.pangrams||0;o.r=+r.rank||0}}
+  for(const r of rows||[]){const o=by[r.player_id]||(by[r.player_id]={id:r.player_id,hist:{}});o.nick=r.name;o.hist[r.day]=+r.points||0;if(r.day===today){o.d=today;o.p=+r.points||0;o.n=+r.words||0;o.g=+r.pangrams||0;o.r=+r.rank||0;o.ev=Array.isArray(evBy[r.player_id])?evBy[r.player_id]:[]}}
   players=Object.values(by);renderBoard();
 }
 function showNick(){
@@ -259,7 +298,7 @@ async function startSb(){
   if(nick)nickNote();else showNick();
   try{await loadSb()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
   if(nick&&found.length)save();
-  setInterval(()=>{if(!document.hidden)loadSb().catch(()=>{})},30000);
+  setInterval(()=>{if(!document.hidden)loadSb().catch(()=>{})},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadSb().catch(()=>{})});
 }
 (async()=>{
@@ -270,7 +309,7 @@ async function startSb(){
   try{uid=user?await user.id():null}catch(e){}
   if(uid){
     try{const s=await db.doc("players/"+uid).get();if(s.exists){const d=s.data();hist={...(d.hist||{})}}}catch(e){}
-    try{const s=await db.doc(`data/users/${uid}/progress`).get();if(s.exists){const d=s.data();if(d.d===today&&Array.isArray(d.w)){const m=new Set([...found,...d.w.filter(w=>P.words.has(w))]);if(m.size!==found.length){found=[...m];renderProgress()}}}}catch(e){}
+    try{const s=await db.doc(`data/users/${uid}/progress`).get();if(s.exists){const d=s.data();if(d.d===today&&Array.isArray(d.w)){const m=new Set([...found,...d.w.filter(w=>P.words.has(w))]);if(d.t&&typeof d.t==="object")foundT={...d.t,...foundT};if(m.size!==found.length){found=[...m];renderProgress()}}}}catch(e){}
     if(found.length&&(hist[today]||0)!==points())save();
   }
   const timer=setTimeout(()=>{if(!players.length)$("lb").innerHTML='<p class="empty">Tulostaulua ei saada vielä ladattua.</p>'},10000);
