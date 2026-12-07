@@ -170,7 +170,7 @@ function renderProgress(){
   else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
   const ordered=[...found.filter(w=>P.pang.has(w)),...[...found].reverse().filter(w=>!P.pang.has(w))];
   const html=ordered.map(w=>P.pang.has(w)?`<b>${esc(w)}</b>`:esc(w)).join(", ");
-  $("fsum").innerHTML=found.length?`${found.length} ${found.length===1?"sana":"sanaa"}<span class="fw"> · ${html}</span>`:"";
+  $("fsum").innerHTML=found.length?`<span class="fw">${html}</span>`:"";
   $("flist").innerHTML=html;
 }
 let mt;
