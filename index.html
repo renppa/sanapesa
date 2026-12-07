@@ -31,11 +31,11 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .rank b{margin-left:6px}
 .prog{display:flex;align-items:center;gap:10px}
 .track{flex:1;position:relative;height:44px;display:flex;align-items:center;justify-content:space-between}
-.track::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:3px;background:var(--line);transform:translateY(-50%)}
+.track .bar{flex:1;height:10px;background:var(--line);border-radius:5px;margin-left:12px;overflow:hidden}.track .bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
 .track .fill{position:absolute;left:6px;top:50%;height:2px;background:var(--acc);transform:translateY(-50%);transition:width .4s}
 .dot{position:relative;width:16px;height:16px;border-radius:50%;background:var(--line)}
 .dot.on{background:var(--acc)}
-.dot.cur{width:44px;height:44px;margin:0 -14px;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:600;display:grid;place-items:center}
+.dot.cur{flex:none;width:44px;height:44px;margin:0;background:var(--acc);color:var(--accInk);font-size:16px;font-weight:600;display:grid;place-items:center}
 .next{display:flex;align-items:center;gap:8px;color:var(--acc);font-weight:500;font-size:20px;white-space:nowrap}
 .next i{width:44px;height:44px;font-size:20px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center;font-style:normal;font-weight:700}
 .found{margin-top:18px;background:var(--acc);color:var(--accInk);border-radius:10px;font-size:19px}
@@ -182,7 +182,10 @@ const evList=()=>found.filter(w=>foundT[w]).map(w=>({l:w.length,g:P.pang.has(w)?
 const hhmm=ts=>new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(ts)).replace(".",":");
 
 const points=()=>found.reduce((a,w)=>a+score(w,P),0);
-const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>=r[1])i=k});return i};
+const TOTAL=P.list.length;
+const lvlTh=i=>Math.ceil(i*TOTAL/49);
+const dayLevel=n=>{let i=0;for(let k=1;k<50;k++)if(n>=lvlTh(k))i=k;return i};
+const rankOf=()=>dayLevel(found.length);
 
 function renderHive(){
   const pos=[[.667,0],[1.727,0],[.136,.939],[2.258,.939],[.667,1.879],[1.727,1.879]];
@@ -195,11 +198,12 @@ function renderEntry(){
   $("entry").innerHTML=[...cur].map(c=>`<span class="${c===P.center?"c":P.letters.includes(c)?"":"x"}">${esc(c)}</span>`).join("")+'<span class="caret"></span>';
 }
 function renderProgress(){
-  const p=points(),ri=rankOf(p);
-  $("pct").textContent=(MAX?Math.floor(p/MAX*100):0)+"%";$("rname").textContent=RANKS[ri][0];
-  $("track").innerHTML=RANKS.map((r,i)=>i===ri?`<span class="dot cur">${p}</span>`:`<span class="dot ${i<ri?"on":""}"></span>`).join("");
-  if(ri<RANKS.length-1){const need=Math.ceil(RANKS[ri+1][1]/100*MAX)-p;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} pistettä tasoon ${RANKS[ri+1][0]}`}
-  else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
+  const p=points(),ri=rankOf(),pc=TOTAL?Math.floor(found.length/TOTAL*100):0;
+  $("pct").textContent=pc+"%";$("rname").textContent=`${ri+1}. ${LEVELS[ri][0]}`;
+  const lo=lvlTh(ri),hi=ri<49?lvlTh(ri+1):TOTAL,within=hi>lo?(found.length-lo)/(hi-lo)*100:100;
+  $("track").innerHTML=`<span class="dot cur">${p}</span><span class="bar" title="Taso ${ri+1}/50"><i style="width:${Math.max(0,Math.min(100,within))}%"></i></span>`;
+  if(ri<49){const need=lvlTh(ri+1)-found.length;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} ${need===1?"sana":"sanaa"} tasoon ${LEVELS[ri+1][0]}`}
+  else $("next").style.visibility="hidden";
   const ordered=[...found.filter(w=>P.pang.has(w)),...[...found].reverse().filter(w=>!P.pang.has(w))];
   const html=ordered.map(w=>P.pang.has(w)?`<b>${esc(w)}</b>`:esc(w)).join(", ");
   $("fsum").innerHTML=found.length?`<span class="fw">${html}</span>`:"";
@@ -215,9 +219,9 @@ function submit(){
   if(!w.includes(P.center))return bad("Keskikirjain puuttuu");
   if(found.includes(w))return bad("Löysit jo tämän");
   if(!P.words.has(w))return bad("Ei sanalistalla");
-  const before=rankOf(points());found.push(w);foundT[w]=Date.now();const s=score(w,P);
+  const before=rankOf();found.push(w);foundT[w]=Date.now();const s=score(w,P);
   say(P.pang.has(w)?`Päivän sana! +${s}`:s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
-  const after=rankOf(points());if(after>before)setTimeout(()=>say(`Uusi taso: ${RANKS[after][0]}`,true),1300);
+  const after=rankOf();if(after>before)setTimeout(()=>say(`Uusi taso: ${LEVELS[after][0]}`,true),1300);
   cur="";renderEntry();renderProgress();save(w);
 }
 const add=c=>{if(cur.length<20){cur+=c;renderEntry()}};
@@ -250,13 +254,13 @@ function save(word){
   if(!mode||!uid||!canWrite)return;
   if(mode==="sb"){
     if(!nick)return;
-    const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf(p)};
+    const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf()};
     if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word)}
     chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
     return;
   }
   clearTimeout(saveT);saveT=setTimeout(()=>{
-    const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf(p);
+    const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf();
     hist[today]=p;
     const pub={d:today,p,n:wl.length,g,r,hist:{...hist},ev:evList().slice(-300),t:Date.now()};
     chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl,t:{...foundT}})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
@@ -294,7 +298,7 @@ async function renderBoard(){
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
   const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pist.</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
-    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc((RANKS[+r.r]||RANKS[0])[0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
+    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${Math.min(49,+r.r||0)+1}. ${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
     :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${levelOf(r.tot)+1}. ${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
   let mine="";
   if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
