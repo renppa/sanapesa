@@ -27,6 +27,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
 .date{color:var(--mute);font-size:17px}
+.daynav{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 0 6px}
+.daynav button{width:32px;height:32px;border-radius:50%;background:var(--tile);font-size:22px;line-height:1;display:grid;place-items:center;padding-bottom:3px}
+.daynav button.off{visibility:hidden}
+#dlabel{font-size:15px;font-weight:600;min-width:11em;text-align:center}
+body.past .rank,body.past .prog{display:none}
+body.past .entry,body.past .msg,body.past .ctrls{visibility:hidden}
+body.past .hive button{cursor:default}body.past .hive button:active{transform:none}
+.found .miss{opacity:.6}
 .rank{text-align:center;margin:4px 0 8px;color:var(--acc);font-size:15px}
 .rank b{margin-left:6px}
 .prog{display:flex;align-items:center;gap:10px}
@@ -56,6 +64,7 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 @media(min-width:1100px){.layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(260px,320px);gap:clamp(32px,4vw,72px);align-items:start}.game{order:0;width:100%;max-width:720px;justify-self:center}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 </style>
   <main class="game">
+  <div class="daynav"><button type="button" id="prevD" aria-label="Edellinen päivä">‹</button><span id="dlabel"></span><button type="button" id="nextD" aria-label="Seuraava päivä">›</button></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
   <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
@@ -198,6 +207,7 @@ function renderEntry(){
   $("entry").innerHTML=[...cur].map(c=>`<span class="${c===P.center?"c":P.letters.includes(c)?"":"x"}">${esc(c)}</span>`).join("")+'<span class="caret"></span>';
 }
 function renderProgress(){
+  if(typeof view!=="undefined"&&view!==today)return;
   const p=points(),ri=rankOf(),pc=TOTAL?Math.floor(found.length/TOTAL*100):0;
   $("pct").textContent=pc+"%";$("rname").textContent=LEVELS[ri][0];
   const lo=lvlTh(ri),hi=ri<49?lvlTh(ri+1):TOTAL,within=hi>lo?(found.length-lo)/(hi-lo)*100:100;
@@ -213,6 +223,7 @@ let mt;
 function say(t,good){clearTimeout(mt);$("msg").innerHTML=`<span class="${good?"good":""}">${esc(t)}</span>`;mt=setTimeout(()=>$("msg").innerHTML="",1800)}
 function bad(t){say(t);const e=$("entry");e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake");cur="";setTimeout(renderEntry,300)}
 function submit(){
+  if(view!==today)return;
   const w=cur;if(!w)return;
   if(w.length<4)return bad("Liian lyhyt");
   if(![...w].every(c=>P.letters.includes(c)))return bad("Vääriä kirjaimia");
@@ -224,7 +235,7 @@ function submit(){
   const after=rankOf();if(after>before)setTimeout(()=>say(`Uusi taso: ${LEVELS[after][0]}`,true),1300);
   cur="";renderEntry();renderProgress();save(w);
 }
-const add=c=>{if(cur.length<20){cur+=c;renderEntry()}};
+const add=c=>{if(view===today&&cur.length<20){cur+=c;renderEntry()}};
 $("hive").addEventListener("click",e=>{const b=e.target.closest("button");if(b)add(b.dataset.l)});
 $("del").onclick=()=>{cur=cur.slice(0,-1);renderEntry()};
 $("ent").onclick=submit;
@@ -234,13 +245,33 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Enter"){if(e.target.closest("button,summary"))return;e.preventDefault();submit()}
   else if(e.key==="Backspace"){e.preventDefault();cur=cur.slice(0,-1);renderEntry()}
   else if(/^[a-zåäö]$/i.test(e.key)){add(e.key.toLowerCase())}
-  else if(e.key===" "&&!e.target.closest("button,summary")){e.preventDefault();$("shuf").click()}
+  else if(e.key===" "&&!e.target.closest("button,summary")&&view===today){e.preventDefault();$("shuf").click()}
 });
 
+let view=today;
+const addDays=(s,n)=>new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))+n*864e5).toISOString().slice(0,10);
+const fmtDay=s=>{const d=new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)));const wd=new Intl.DateTimeFormat("fi-FI",{timeZone:"UTC",weekday:"long"}).format(d);return `${wd[0].toUpperCase()+wd.slice(1)} ${+s.slice(8,10)}.${+s.slice(5,7)}.`};
+function renderDay(){
+  const past=view!==today;
+  $("dlabel").textContent=past?fmtDay(view):"Tänään";
+  $("prevD").classList.toggle("off",dayIdx(view)<=0);
+  $("nextD").classList.toggle("off",!past);
+  document.body.classList.toggle("past",past);
+  if(!past){renderHive();renderProgress();$("found").open=false;return}
+  const Q=puzzleFor(view);let mine=new Set();try{mine=new Set(JSON.parse(localStorage.getItem("sanapesa:"+view)||"[]"))}catch(e){}
+  const pos=[[.667,0],[1.727,0],[.136,.939],[2.258,.939],[.667,1.879],[1.727,1.879]];
+  const at=(x,y)=>`left:calc(var(--g)*${x});top:calc(var(--g)*${y})`;
+  $("hive").innerHTML=`<button class="mid" tabindex="-1" style="${at(1.197,.939)}">${Q.center}</button>`+Q.letters.filter(c=>c!==Q.center).map((c,i)=>`<button tabindex="-1" style="${at(pos[i][0],pos[i][1])}">${c}</button>`).join("");
+  const words=[...Q.list.filter(w=>Q.pang.has(w)),...Q.list.filter(w=>!Q.pang.has(w)).sort((a,b)=>a.localeCompare(b,"fi"))];
+  const html=words.map(w=>{const s=Q.pang.has(w)?`<b>${esc(w)}</b>`:esc(w);return mine.size&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
+  $("fsum").innerHTML=`<span class="fw">${html}</span>`;$("flist").innerHTML=html;$("found").open=true;
+}
+$("prevD").onclick=()=>{view=addDays(view,-1);renderDay()};
+$("nextD").onclick=()=>{if(view<today){view=addDays(view,1);renderDay()}};
 function tick(){if(hkiDate()!==today){$("foot").textContent="Uusi kenno on valmis, ladataan…";setTimeout(()=>location.reload(),1500+Math.random()*20000)}}
 tick();const tickI=setInterval(()=>{tick();if(hkiDate()!==today)clearInterval(tickI)},30000);
 
-renderHive();renderEntry();renderProgress();
+renderHive();renderEntry();renderProgress();renderDay();
 
 /* tallennus ja tulostaulu: claude.ai-artifaktissa db, muualla (GitHub Pages) Supabase */
 const SB={url:"https://xrljkktwlwtvwzzxparh.supabase.co",key:"sb_publishable_wSr2nrLDRb_CQfNfw39IYw_Rcnh55DD"};
