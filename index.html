@@ -199,7 +199,7 @@ function renderEntry(){
 }
 function renderProgress(){
   const p=points(),ri=rankOf(),pc=TOTAL?Math.floor(found.length/TOTAL*100):0;
-  $("pct").textContent=pc+"%";$("rname").textContent=`${ri+1}. ${LEVELS[ri][0]}`;
+  $("pct").textContent=pc+"%";$("rname").textContent=LEVELS[ri][0];
   const lo=lvlTh(ri),hi=ri<49?lvlTh(ri+1):TOTAL,within=hi>lo?(found.length-lo)/(hi-lo)*100:100;
   $("track").innerHTML=`<span class="dot cur">${p}</span><span class="bar" title="Taso ${ri+1}/50"><i style="width:${Math.max(0,Math.min(100,within))}%"></i></span>`;
   if(ri<49){const need=lvlTh(ri+1)-found.length;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} ${need===1?"sana":"sanaa"} tasoon ${LEVELS[ri+1][0]}`}
