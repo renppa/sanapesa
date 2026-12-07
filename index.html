@@ -175,7 +175,9 @@ function puzzleFor(dateStr){
   const letters=code.slice(0,7).split(""),center=code[7];const set=new Set(letters);
   const src=(DATA.o&&DATA.o[dateStr])||DATA.w;
   const words=src.filter(w=>w.includes(center)&&[...w].every(c=>set.has(c)));
-  const pang=words.filter(w=>new Set(w).size===7);
+  const full=words.filter(w=>new Set(w).size===7);
+  const maxL=full.reduce((m,w)=>Math.max(m,w.length),0);
+  const pang=full.filter(w=>w.length===maxL);
   return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
 }
 const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)?7:0);
