@@ -251,12 +251,12 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(async r=>{if(!r.ok)throw new Error(r.status);const s=await r.text();return s?JSON.parse(s):null});
 function save(word){
   lsSet(LS,JSON.stringify(found));lsSet(LS+":t",JSON.stringify(foundT));
-  if(!mode||!uid||!canWrite)return;
+  if(!mode||!uid||uid==="-"||!canWrite)return;
   if(mode==="sb"){
     if(!nick)return;
     const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf()};
-    if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word)}
-    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
+    if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word);body.p_word=word}
+    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(r=>{mergeWords(r)}).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
     return;
   }
   clearTimeout(saveT);saveT=setTimeout(()=>{
@@ -334,16 +334,36 @@ function showNick(){
   $("lbnote").textContent=nick?"":"Anna nimimerkki, niin pisteesi näkyvät tulostaululla kaikille. Löytämäsi sanat eivät näy muille.";
 }
 function nickNote(){$("lbnote").innerHTML=`Pelaat nimellä <b>${esc(nick)}</b>. <button type="button" id="chNick">Vaihda nimeä</button>`;$("chNick").onclick=showNick}
-$("nick").addEventListener("submit",e=>{e.preventDefault();const v=$("nickIn").value.trim().slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);$("nick").hidden=true;nickNote();if(found.length)save();});
+const nameKey=n=>n.trim().replace(/\s+/g," ").toLowerCase();
+async function nameUuid(n){const b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("sanapesa:"+nameKey(n))));const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20,32)}`}
+function mergeWords(arr){
+  if(!Array.isArray(arr))return false;
+  const add=arr.filter(w=>P.words.has(w)&&!found.includes(w));
+  if(!add.length)return false;
+  found.push(...add);renderProgress();lsSet(LS,JSON.stringify(found));
+  save();return true;
+}
+async function syncMine(){
+  if(!nick)return;
+  try{
+    const r=await sbFetch("rpc/my_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today})});
+    const server=new Set(Array.isArray(r)?r:[]);
+    const missing=found.filter(w=>!server.has(w));
+    if(missing.length){const r2=await sbFetch("rpc/add_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today,p_list:missing})});mergeWords(r2)}
+    if(!mergeWords(r)&&missing.length)save();
+  }catch(e){console.warn("Sanapesä: synkronointi epäonnistui",e)}
+}
+$("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();await syncMine();buildPlayers()});
 async function startSb(){
-  mode="sb";uid=lsGet("sanapesa:pid");
-  if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));lsSet("sanapesa:pid",uid)}
+  mode="sb";
   nick=lsGet("sanapesa:nick")||"";
+  uid=nick?await nameUuid(nick):"-";
   if(nick)nickNote();else showNick();
   try{await Promise.all([loadSb(),loadTotals()]);buildPlayers()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
-  if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]!==points()))save();
+  await syncMine();
+  if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]<points()))save();
   schedule();
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(pollT);else pollNow()});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(pollT);else{syncMine();pollNow()}});
 }
 (async()=>{
   if(!window.claude){startSb();return}
