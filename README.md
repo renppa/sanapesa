@@ -11,7 +11,9 @@ Päivittäinen suomenkielinen sanapeli: tee sanoja seitsemän kirjaimen kennosta
 4 kirjaimen sana = 1 piste, pidemmästä pisteen per kirjain, päivän sanasta +7.
 
 ## Tulostaulu
-Tulostaulu käyttää claude.ai-artifaktin `db`-tallennusta. Muualla avattuna peli toimii, ja edistys tallentuu selaimeen.
+- GitHub Pagesissa (https://renppa.github.io/sanapesa/) tulostaulu tallentuu Supabaseen (taulu `public.scores`). Pelaaja antaa nimimerkin, ja pelaajatunnus säilyy selaimessa.
+- claude.ai-artifaktina tulostaulu käyttää artifaktin omaa `db`-tallennusta.
+- Löydetyt sanat tallentuvat vain pelaajan omaan selaimeen.
 
 ## Kennojen uudelleenrakennus
 ```
