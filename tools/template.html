@@ -44,14 +44,15 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .found summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .found summary::after{content:"▾";flex:none}
 .found[open] summary::after{content:"▴"}
-.flist{columns:3 9em;padding:4px 22px 18px;margin:0;list-style:none;font-weight:500}
-.flist li.pg{font-weight:700;text-decoration:underline}
+.flist{padding:2px 22px 18px;margin:0;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.found b{font-weight:800}
+.found[open] .fw{display:none}
 </style>
 <div class="wrap">
   <div class="top"><h1>Sanapesä</h1><span class="date" id="date"></span></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
-  <details class="found" id="found"><summary><span id="fsum"></span></summary><ul class="flist" id="flist"></ul></details>
+  <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
 
 <style>
 .play{display:grid;justify-items:center;padding:36px 0 8px}
@@ -167,9 +168,10 @@ function renderProgress(){
   $("track").innerHTML=RANKS.map((r,i)=>i===ri?`<span class="dot cur">${p}</span>`:`<span class="dot ${i<ri?"on":""}"></span>`).join("");
   if(ri<RANKS.length-1){const need=Math.ceil(RANKS[ri+1][1]/100*MAX)-p;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} pistettä tasoon ${RANKS[ri+1][0]}`}
   else{$("next").style.visibility=found.length===P.list.length?"hidden":"visible";$("toNext").textContent=MAX-p}
-  const sorted=[...found].sort((a,b)=>a.localeCompare(b,"fi"));
-  $("fsum").textContent=found.length?`${found.length} · `+[...found].reverse().join(" "):"";
-  $("flist").innerHTML=sorted.map(w=>`<li class="${P.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
+  const ordered=[...found.filter(w=>P.pang.has(w)),...[...found].reverse().filter(w=>!P.pang.has(w))];
+  const html=ordered.map(w=>P.pang.has(w)?`<b>${esc(w)}</b>`:esc(w)).join(", ");
+  $("fsum").innerHTML=found.length?`${found.length} ${found.length===1?"sana":"sanaa"}<span class="fw"> · ${html}</span>`:"";
+  $("flist").innerHTML=html;
 }
 let mt;
 function say(t,good){clearTimeout(mt);$("msg").innerHTML=`<span class="${good?"good":""}">${esc(t)}</span>`;mt=setTimeout(()=>$("msg").innerHTML="",1800)}
