@@ -55,7 +55,7 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01e
 
 <style>
 .play{display:grid;justify-items:center;padding:36px 0 8px}
-.entry{min-height:56px;font-size:clamp(26px,6vw,34px);font-weight:500;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.entry{min-height:60px;font-size:clamp(28px,7vw,40px);font-weight:500;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .entry .c{color:var(--acc)}.entry .x{opacity:.35}
 .caret{width:2px;height:40px;background:var(--acc);margin-left:2px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
@@ -63,13 +63,13 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01e
 .msg span{background:var(--ink);color:var(--bg);padding:4px 12px;border-radius:6px;animation:pop .25s}
 .msg span.good{background:var(--acc);color:var(--accInk)}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
-.hive{position:relative;width:224px;height:200px}
-.hive button{position:absolute;width:66px;height:66px;border-radius:50%;background:var(--tile);font-size:28px;font-weight:500;text-transform:uppercase;transition:transform .1s}
+.hive{--b:clamp(72px,24vw,100px);position:relative;width:calc(var(--b)*3.394);height:calc(var(--b)*3.03)}
+.hive button{position:absolute;width:var(--b);height:var(--b);border-radius:50%;background:var(--tile);font-size:calc(var(--b)*.42);font-weight:500;text-transform:uppercase;transition:transform .1s}
 .hive button:active{transform:scale(.9)}
 .hive button.mid{background:var(--acc);color:var(--accInk)}
 .ctrls{display:flex;gap:18px;align-items:center;margin-top:30px}
-.pill{background:var(--acc);color:var(--accInk);height:44px;padding:0 28px;border-radius:22px;font-size:17px;font-weight:500}
-.round{width:54px;height:54px;border-radius:50%;background:var(--tile);display:grid;place-items:center}
+.pill{background:var(--acc);color:var(--accInk);height:52px;padding:0 32px;border-radius:26px;font-size:18px;font-weight:500}
+.round{width:60px;height:60px;border-radius:50%;background:var(--tile);display:grid;place-items:center}
 .shake{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 </style>
@@ -152,9 +152,10 @@ const points=()=>found.reduce((a,w)=>a+score(w,P),0);
 const rankOf=p=>{const pct=MAX?p/MAX*100:0;let i=0;RANKS.forEach((r,k)=>{if(pct>=r[1])i=k});return i};
 
 function renderHive(){
-  const pos=[[44,0],[114,0],[9,62],[149,62],[44,124],[114,124]];
-  let h=`<button class="mid" style="left:79px;top:62px" data-l="${P.center}">${P.center}</button>`;
-  outer.forEach((c,i)=>h+=`<button style="left:${pos[i][0]}px;top:${pos[i][1]}px" data-l="${c}">${c}</button>`);
+  const pos=[[.667,0],[1.727,0],[.136,.939],[2.258,.939],[.667,1.879],[1.727,1.879]];
+  const at=(x,y)=>`left:calc(var(--b)*${x});top:calc(var(--b)*${y})`;
+  let h=`<button class="mid" style="${at(1.197,.939)}" data-l="${P.center}">${P.center}</button>`;
+  outer.forEach((c,i)=>h+=`<button style="${at(pos[i][0],pos[i][1])}" data-l="${c}">${c}</button>`);
   $("hive").innerHTML=h;
 }
 function renderEntry(){
