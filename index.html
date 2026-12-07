@@ -94,7 +94,11 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
   </main>
 
 <style>
-@media(min-width:1100px){.board{order:-1}}
+@media(min-width:1100px){.leftcol{order:-1}}
+.leftcol{display:grid;gap:24px;align-content:start}
+.long{font-size:15px}.long .big{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+.long .big b{font-size:22px}.long .big span{font-size:32px;font-weight:700;color:var(--acc);white-space:nowrap;line-height:1}.long .big small{font-size:15px;font-weight:500;color:var(--mute);margin-left:4px}
+h3{font-size:19px;margin:0;line-height:1.2}
 .bh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h2{font-size:24px;margin:0;line-height:1.1}
 .tabs{display:flex;background:var(--tile);border-radius:22px;padding:3px}
@@ -116,13 +120,16 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input{flex:1 1 180px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 18px}
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
-  <aside class="board card side" aria-labelledby="lbh">
+  <div class="leftcol side">
+  <aside class="board card" aria-labelledby="lbh">
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Kaikki ajat</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
     <div id="lb"><p class="empty">Ladataan tulostaulua…</p></div>
     <p class="note" id="lbnote">Tulostaululla näkyvät nimesi, pisteesi ja sanojen määrä. Löytämäsi sanat pysyvät vain sinun nähtävinäsi.</p>
   </aside>
+  <aside class="long card" aria-labelledby="lgh"><h3 id="lgh">Päivän pisin sana</h3><div id="longest"><p class="empty">Ei vielä löytöjä tänään.</p></div></aside>
+  </div>
 
 <style>
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:20px 0 0}
@@ -269,8 +276,16 @@ async function renderFeed(){
   const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span><time>${hhmm(e.t)}</time></li>`}).join("");
   if(html!==lastFeed){$("feed").innerHTML=html;lastFeed=html}
 }
+async function renderLongest(){
+  let L=null;
+  if(mode==="sb"){if(sbLong)L={id:sbLong[0],nick:sbLong[1],l:+sbLong[2],t:+sbLong[3]}}
+  else for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.l>=4&&(!L||+e.l>L.l||(+e.l===L.l&&+e.t<L.t)))L={id:x.id,nick:x.nick,l:+e.l,t:+e.t}}}
+  if(!L){$("longest").innerHTML='<p class="empty">Ei vielä löytöjä tänään.</p>';return}
+  const names=await getNames([L.id]);const n=L.nick||(names[L.id]&&names[L.id].name)||"Pelaaja";
+  $("longest").innerHTML=`<div class="big"><b>${esc(n)}</b><span>${L.l}<small>kirjainta</small></span></div><p class="note">Löytyi klo ${hhmm(L.t)}</p>`;
+}
 async function renderBoard(){
-  renderFeed();
+  renderFeed();renderLongest();
   let rows;
   if(tab==="day")rows=players.filter(x=>x.d===today&&x.p>0).sort((a,b)=>b.p-a.p||b.n-a.n);
   else rows=players.map(x=>{if(x.hist===undefined&&x.tot!==undefined)return x;const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
@@ -285,7 +300,7 @@ async function renderBoard(){
   if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
 }
-let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],pollT=null,pollMs=15000;
+let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],sbLong=null,pollT=null,pollMs=15000;
 async function loadTotals(){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;buildPlayers()}
 function buildPlayers(){
   const by={};
@@ -299,6 +314,7 @@ async function loadSb(){
   if(!res)return false;
   sbSince=res.t;
   for(const r of res.s||[])sbToday[r[0]]=r;
+  if(res.l)sbLong=res.l;
   for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
   if(sbEv===null)sbEv=0;
   if(sbEvents.length>20)sbEvents=sbEvents.slice(-20);
