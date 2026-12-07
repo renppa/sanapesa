@@ -149,6 +149,8 @@ const DATA=__DATA__;
 {
 const $=id=>document.getElementById(id);
 const RANKS=[["Aloittelija",0],["Noviisi",2],["Kokelas",5],["Harrastaja",10],["Taitaja",20],["Osaaja",32],["Mestari",45],["Velho",60],["Sanaseppo",80]];
+const LEVELS=[["Aakkonen", 0], ["Tavu", 12], ["Kirjainkokelas", 28], ["Sanansiemen", 48], ["Sananalku", 72], ["Sanatonttu", 100], ["Lukutoukka", 132], ["Kirjainkeräilijä", 168], ["Sanapoimija", 208], ["Sananikkari", 252], ["Tavutaituri", 300], ["Sananmetsästäjä", 352], ["Sanapelaaja", 408], ["Kirjainnikkari", 468], ["Sanaharrastaja", 532], ["Sanakeräilijä", 600], ["Sananiekka", 672], ["Sanaveikko", 748], ["Kirjainkuski", 828], ["Sanalähettiläs", 912], ["Sanatutkija", 1000], ["Sanaston vartija", 1092], ["Sanakirjailija", 1188], ["Kirjainmestari", 1288], ["Sanaseikkailija", 1392], ["Sanasoturi", 1500], ["Sanaritari", 1612], ["Kenno-osaaja", 1728], ["Pesänrakentaja", 1848], ["Sanaseppä", 1972], ["Kirjainvelho", 2100], ["Sanamaestro", 2232], ["Sanataikuri", 2368], ["Sanastrategi", 2508], ["Sanaguru", 2652], ["Sanatohtori", 2800], ["Sanaprofessori", 2952], ["Kielitieteilijä", 3108], ["Sanakuningas", 3268], ["Sanakeisari", 3432], ["Kennokuningas", 3600], ["Sanaoraakkeli", 3772], ["Sanatitaani", 3948], ["Kirjainlegenda", 4128], ["Sanaviisas", 4312], ["Sanamestari", 4500], ["Sanalegenda", 4692], ["Sanataivaan tähti", 4888], ["Kielen kuningas", 5088], ["Sanapesän suurmestari", 5292]];
+const levelOf=p=>{let i=0;LEVELS.forEach((l,k)=>{if(p>=l[1])i=k});return i};
 const EPOCH=Date.UTC(2026,0,1);
 const hkiDate=(off=0)=>{const d=new Date(Date.now()+off*864e5);return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Helsinki"}).format(d)};
 const dayIdx=s=>Math.round((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-EPOCH)/864e5);
@@ -273,11 +275,13 @@ async function renderBoard(){
   if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Ei vielä tuloksia."}</p>`;return}
   const names=await getNames(rows.map(r=>r.id));
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
-  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pisteet</th></tr>`;
+  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pist.</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
     ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc((RANKS[+r.r]||RANKS[0])[0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
-    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
-  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${levelOf(r.tot)+1}. ${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
+  let mine="";
+  if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
+  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
 }
 async function loadSb(){
   const [rows,evr]=await Promise.all([sbFetch("scores?select=player_id,name,day,points,words,pangrams,rank,updated_at&order=updated_at.asc&limit=10000"),sbFetch(`scores?select=player_id,events&day=eq.${today}`)]);
