@@ -237,8 +237,8 @@ document.addEventListener("keydown",e=>{
   else if(e.key===" "&&!e.target.closest("button,summary")){e.preventDefault();$("shuf").click()}
 });
 
-function tick(){if(hkiDate()!==today)$("foot").textContent="Uusi kenno on valmis – päivitä sivu.";}
-tick();setInterval(tick,30000);
+function tick(){if(hkiDate()!==today){$("foot").textContent="Uusi kenno on valmis, ladataan…";setTimeout(()=>location.reload(),1500+Math.random()*20000)}}
+tick();const tickI=setInterval(()=>{tick();if(hkiDate()!==today)clearInterval(tickI)},30000);
 
 renderHive();renderEntry();renderProgress();
 
