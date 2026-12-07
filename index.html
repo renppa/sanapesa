@@ -245,7 +245,7 @@ function save(){
   clearTimeout(saveT);saveT=setTimeout(()=>{
     const p=points(),wl=[...found],g=wl.filter(w=>P.pang.has(w)).length,r=rankOf(p);
     if(mode==="sb"){
-      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300),updated_at:new Date().toISOString()})})).then(loadSb).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
+      chain=chain.then(()=>sbFetch("scores?on_conflict=player_id,day",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({player_id:uid,name:nick,day:today,points:p,words:wl.length,pangrams:g,rank:r,events:evList().slice(-300)})})).then(()=>loadSb(true)).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
       return;
     }
     hist[today]=p;
@@ -253,7 +253,7 @@ function save(){
     chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl,t:{...foundT}})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
   },700);
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(mode==="sb"&&tab==="all")loadSb(true).catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
 async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
 let seenFeed=new Set(),lastFeed="";
 async function renderFeed(){
@@ -271,7 +271,7 @@ async function renderBoard(){
   renderFeed();
   let rows;
   if(tab==="day")rows=players.filter(x=>x.d===today&&x.p>0).sort((a,b)=>b.p-a.p||b.n-a.n);
-  else rows=players.map(x=>{const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
+  else rows=players.map(x=>{if(x.hist===undefined&&x.tot!==undefined)return x;const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
   if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Ei vielä tuloksia."}</p>`;return}
   const names=await getNames(rows.map(r=>r.id));
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
@@ -283,11 +283,15 @@ async function renderBoard(){
   if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
 }
-async function loadSb(){
-  const [rows,evr]=await Promise.all([sbFetch("scores?select=player_id,name,day,points,words,pangrams,rank,updated_at&order=updated_at.asc&limit=10000"),sbFetch(`scores?select=player_id,events&day=eq.${today}`)]);
-  const evBy={};for(const e of evr||[])evBy[e.player_id]=e.events;
+let sbToday={},sbTot={},sbSince="",totAt=0;
+async function loadSb(forceTot){
+  const q=`scores?select=player_id,name,day,points,words,pangrams,rank,events,updated_at&day=eq.${today}`+(sbSince?`&updated_at=gt.${encodeURIComponent(sbSince)}`:"");
+  const rows=await sbFetch(q);
+  for(const r of rows||[]){sbToday[r.player_id]=r;if(!sbSince||r.updated_at>sbSince)sbSince=r.updated_at}
+  if(forceTot||Date.now()-totAt>300000){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;totAt=Date.now()}
   const by={};
-  for(const r of rows||[]){const o=by[r.player_id]||(by[r.player_id]={id:r.player_id,hist:{}});o.nick=r.name;o.hist[r.day]=+r.points||0;if(r.day===today){o.d=today;o.p=+r.points||0;o.n=+r.words||0;o.g=+r.pangrams||0;o.r=+r.rank||0;o.ev=Array.isArray(evBy[r.player_id])?evBy[r.player_id]:[]}}
+  for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,tot:+x.total||0,days:+x.days||0};
+  for(const r of Object.values(sbToday)){const o=by[r.player_id]||(by[r.player_id]={id:r.player_id,tot:0,days:0});o.nick=r.name;o.d=today;o.p=+r.points||0;o.n=+r.words||0;o.g=+r.pangrams||0;o.r=+r.rank||0;o.ev=Array.isArray(r.events)?r.events:[]}
   players=Object.values(by);renderBoard();
 }
 function showNick(){
@@ -301,7 +305,7 @@ async function startSb(){
   if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));lsSet("sanapesa:pid",uid)}
   nick=lsGet("sanapesa:nick")||"";
   if(nick)nickNote();else showNick();
-  try{await loadSb()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
+  try{await loadSb(true)}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
   if(nick&&found.length)save();
   setInterval(()=>{if(!document.hidden)loadSb().catch(()=>{})},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadSb().catch(()=>{})});
