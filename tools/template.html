@@ -201,7 +201,7 @@ function renderProgress(){
   const p=points(),ri=rankOf(),pc=TOTAL?Math.floor(found.length/TOTAL*100):0;
   $("pct").textContent=pc+"%";$("rname").textContent=LEVELS[ri][0];
   const lo=lvlTh(ri),hi=ri<49?lvlTh(ri+1):TOTAL,within=hi>lo?(found.length-lo)/(hi-lo)*100:100;
-  $("track").innerHTML=`<span class="dot cur">${p}</span><span class="bar" title="Taso ${ri+1}/50"><i style="width:${Math.max(0,Math.min(100,within))}%"></i></span>`;
+  $("track").innerHTML=`<span class="dot cur">${p}</span><span class="bar"><i style="width:${Math.max(0,Math.min(100,within))}%"></i></span>`;
   if(ri<49){const need=lvlTh(ri+1)-found.length;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} ${need===1?"sana":"sanaa"} tasoon ${LEVELS[ri+1][0]}`}
   else $("next").style.visibility="hidden";
   const ordered=[...found.filter(w=>P.pang.has(w)),...[...found].reverse().filter(w=>!P.pang.has(w))];
@@ -298,8 +298,8 @@ async function renderBoard(){
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
   const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pist.</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
-    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${Math.min(49,+r.r||0)+1}. ${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
-    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${levelOf(r.tot)+1}. ${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
+    ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
+    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
   let mine="";
   if(tab==="all"){const me=rows.find(r=>r.id===uid);if(me){const li=levelOf(me.tot);mine=li<49?`<p class="note">Seuraava taso <b>${esc(LEVELS[li+1][0])}</b>: ${LEVELS[li+1][1]-me.tot} pistettä.</p>`:`<p class="note">Olet saavuttanut korkeimman tason!</p>`}}
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>${mine}`;
