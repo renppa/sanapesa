@@ -180,11 +180,12 @@ function puzzleFor(dateStr){
   const pang=full.filter(w=>w.length===maxL);
   return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
 }
-const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)?7:0);
+let bonusOn=false,bonus=new Set();
+const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)&&(!bonusOn||bonus.has(w))?7:0);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let today=hkiDate();let P=puzzleFor(today);
-const MAX=P.list.reduce((a,w)=>a+score(w,P),0);
+const MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);
 let found=[];let cur="";let outer=P.letters.filter(c=>c!==P.center);
 const LS="sanapesa:"+today;
 try{found=JSON.parse(localStorage.getItem(LS)||"[]").filter(w=>P.words.has(w))}catch(e){}
@@ -233,7 +234,7 @@ function submit(){
   if(found.includes(w))return bad("Löysit jo tämän");
   if(!P.words.has(w))return bad("Ei sanalistalla");
   const before=rankOf();found.push(w);foundT[w]=Date.now();const s=score(w,P);
-  say(P.pang.has(w)?`Päivän sana! +${s}`:s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
+  say(P.pang.has(w)?(bonusOn?`Päivän sana! +${w.length}`:`Päivän sana! +${s}`):s>=8?`Loistavaa! +${s}`:s>=5?`Hienoa! +${s}`:`Hyvä! +${s}`,true);
   const after=rankOf();if(after>before)setTimeout(()=>say(`Uusi taso: ${LEVELS[after][0]}`,true),1300);
   cur="";renderEntry();renderProgress();save(w);
 }
@@ -289,7 +290,7 @@ function save(word){
     if(!nick)return;
     const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf()};
     if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word);body.p_word=word}
-    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(r=>{mergeWords(r)}).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
+    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(r=>{applyState(r);if(word&&P.pang.has(word))setTimeout(()=>say(bonus.has(word)?"Ensimmäisenä! +7 lisäpistettä":"Joku ehti ensin, ei lisäpisteitä",bonus.has(word)),1400)}).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
     return;
   }
   clearTimeout(saveT);saveT=setTimeout(()=>{
@@ -367,6 +368,16 @@ function showNick(){
 function nickNote(){$("lbnote").innerHTML=`Pelaat nimellä <b>${esc(nick)}</b>. <button type="button" id="chNick">Vaihda nimeä</button>`;$("chNick").onclick=showNick}
 const nameKey=n=>n.trim().replace(/\s+/g," ").toLowerCase();
 async function nameUuid(n){const b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("sanapesa:"+nameKey(n))));const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20,32)}`}
+function applyState(r){
+  if(Array.isArray(r))return mergeWords(r);
+  if(!r||typeof r!=="object")return false;
+  const nb=new Set((r.b||[]).filter(w=>P.pang.has(w)));
+  const bchg=nb.size!==bonus.size||[...nb].some(w=>!bonus.has(w));
+  bonus=nb;
+  const added=mergeWords(r.w);
+  if(bchg&&!added){renderProgress();save()}
+  return added||bchg;
+}
 function mergeWords(arr){
   if(!Array.isArray(arr))return false;
   const add=arr.filter(w=>P.words.has(w)&&!found.includes(w));
@@ -378,15 +389,16 @@ async function syncMine(){
   if(!nick)return;
   try{
     const r=await sbFetch("rpc/my_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today})});
-    const server=new Set(Array.isArray(r)?r:[]);
+    const list=Array.isArray(r)?r:(r&&r.w)||[];
+    const server=new Set(list);
     const missing=found.filter(w=>!server.has(w));
-    if(missing.length){const r2=await sbFetch("rpc/add_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today,p_list:missing})});mergeWords(r2)}
-    if(!mergeWords(r)&&missing.length)save();
+    if(missing.length){const r2=await sbFetch("rpc/add_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today,p_list:missing})});applyState(r2)}
+    if(!applyState(r)&&missing.length)save();
   }catch(e){console.warn("Sanapesä: synkronointi epäonnistui",e)}
 }
 $("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();await syncMine();buildPlayers()});
 async function startSb(){
-  mode="sb";
+  mode="sb";bonusOn=true;renderProgress();
   nick=lsGet("sanapesa:nick")||"";
   uid=nick?await nameUuid(nick):"-";
   if(nick)nickNote();else showNick();
