@@ -199,7 +199,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key===" "&&!e.target.closest("button,summary")){e.preventDefault();$("shuf").click()}
 });
 
-function tick(){const n=new Date();const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(n).split(":");const left=24*60-(+parts[0]*60+ +parts[1]);$("foot").textContent=`Uusi kenno ${Math.floor(left/60)} h ${left%60} min päästä · sanalistalla ${DATA.w.length} sanaa`;if(hkiDate()!==today)$("foot").textContent="Uusi kenno on valmis – päivitä sivu.";}
+function tick(){if(hkiDate()!==today)$("foot").textContent="Uusi kenno on valmis – päivitä sivu.";}
 tick();setInterval(tick,30000);
 
 renderHive();renderEntry();renderProgress();
