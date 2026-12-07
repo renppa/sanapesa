@@ -53,7 +53,7 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .layout{display:grid;gap:24px}
 .game{order:-1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,2vw,22px)}
-@media(min-width:1100px){.layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(260px,320px);gap:clamp(32px,4vw,72px);align-items:start}.game{order:0}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+@media(min-width:1100px){.layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(260px,320px);gap:clamp(32px,4vw,72px);align-items:start}.game{order:0;width:100%;max-width:600px;justify-self:center}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 </style>
   <main class="game">
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
@@ -61,7 +61,7 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
   <details class="found" id="found"><summary><span id="fsum"></span></summary><p class="flist" id="flist"></p></details>
 
 <style>
-.play{display:grid;justify-items:center;padding:clamp(40px,8vh,90px) 0 8px}
+.play{display:grid;justify-items:center;padding:clamp(70px,17vh,190px) 0 8px}
 .entry{min-height:60px;font-size:clamp(28px,7vw,40px);font-weight:500;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 .entry .c{color:var(--acc)}.entry .x{opacity:.35}
 .caret{width:3px;height:48px;background:var(--acc);margin-left:2px;animation:bl 1s steps(1) infinite}
