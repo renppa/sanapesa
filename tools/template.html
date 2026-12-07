@@ -116,19 +116,8 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
   </section>
 
 <style>
-.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
-.more details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
-.more summary{font-weight:600;cursor:pointer;font-size:17px}
-.more p,.more li{color:var(--ink);font-size:15px}
-.yw{columns:2 8em;padding:0;list-style:none;margin:10px 0 0}
-.yw .pg{color:var(--acc);font-weight:700}
 .foot{color:var(--mute);font-size:13px;text-align:center;margin:28px 0 8px}
 </style>
-  <div class="more">
-    <details><summary>Säännöt</summary>
-      <ul><li>Tee vähintään 4 kirjaimen sanoja kennon kirjaimista.</li><li>Jokaisessa sanassa on oltava keskikirjain.</li><li>Kirjaimia saa käyttää monta kertaa.</li><li>Kelpaavat perusmuodot: substantiivit yksikön nominatiivissa, verbit perusmuodossa.</li><li>4 kirjaimen sana = 1 piste, pidemmästä saa pisteen per kirjain.</li><li>Päivän sanassa on kaikki seitsemän kirjainta, ja siitä saa 7 lisäpistettä.</li></ul></details>
-    <details id="yd"><summary>Eilisen sanat</summary><p id="yinfo"></p><ul class="yw" id="ywords"></ul></details>
-  </div>
   <p class="foot" id="foot"></p>
 </div>
 
@@ -209,10 +198,6 @@ document.addEventListener("keydown",e=>{
   else if(e.key===" "&&!e.target.closest("button,summary")){e.preventDefault();$("shuf").click()}
 });
 
-/* eilinen */
-const yd=hkiDate(-1),Y=puzzleFor(yd);
-$("yinfo").innerHTML=`Kirjaimet <b>${Y.letters.map(c=>c===Y.center?`<span style="color:var(--acc)">${c.toUpperCase()}</span>`:c.toUpperCase()).join(" ")}</b> · ${Y.list.length} sanaa. Päivän sana: <b>${[...Y.pang].map(esc).join(", ")}</b>`;
-$("ywords").innerHTML=Y.list.map(w=>`<li class="${Y.pang.has(w)?"pg":""}">${esc(w)}</li>`).join("");
 function tick(){const n=new Date();const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(n).split(":");const left=24*60-(+parts[0]*60+ +parts[1]);$("foot").textContent=`Uusi kenno ${Math.floor(left/60)} h ${left%60} min päästä · sanalistalla ${DATA.w.length} sanaa`;if(hkiDate()!==today)$("foot").textContent="Uusi kenno on valmis – päivitä sivu.";}
 tick();setInterval(tick,30000);
 
