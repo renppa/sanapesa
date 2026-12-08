@@ -1,4 +1,4 @@
-# Sanapesä
+# SoneSana
 
 Päivittäinen suomenkielinen sanapeli: tee sanoja seitsemän kirjaimen kennosta. Jokaisessa sanassa on oltava keskikirjain, ja päivän sanassa on kaikki seitsemän kirjainta. Mukana tulostaulu (tänään / kaikki ajat).
 

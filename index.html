@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sanapesä</title>
+<title>SoneSana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -168,7 +168,7 @@ const DATA={"w":["aakkonen","aakkoset","aakkosittain","aakkosnimi","aakkostaa","
 {
 const $=id=>document.getElementById(id);
 const RANKS=[["Aloittelija",0],["Noviisi",2],["Kokelas",5],["Harrastaja",10],["Taitaja",20],["Osaaja",32],["Mestari",45],["Velho",60],["Sanaseppo",80]];
-const LEVELS=[["Aakkonen", 0], ["Tavu", 12], ["Kirjainkokelas", 28], ["Sanansiemen", 48], ["Sananalku", 72], ["Sanatonttu", 100], ["Lukutoukka", 132], ["Kirjainkeräilijä", 168], ["Sanapoimija", 208], ["Sananikkari", 252], ["Tavutaituri", 300], ["Sananmetsästäjä", 352], ["Sanapelaaja", 408], ["Kirjainnikkari", 468], ["Sanaharrastaja", 532], ["Sanakeräilijä", 600], ["Sananiekka", 672], ["Sanaveikko", 748], ["Kirjainkuski", 828], ["Sanalähettiläs", 912], ["Sanatutkija", 1000], ["Sanaston vartija", 1092], ["Sanakirjailija", 1188], ["Kirjainmestari", 1288], ["Sanaseikkailija", 1392], ["Sanasoturi", 1500], ["Sanaritari", 1612], ["Kenno-osaaja", 1728], ["Pesänrakentaja", 1848], ["Sanaseppä", 1972], ["Kirjainvelho", 2100], ["Sanamaestro", 2232], ["Sanataikuri", 2368], ["Sanastrategi", 2508], ["Sanaguru", 2652], ["Sanatohtori", 2800], ["Sanaprofessori", 2952], ["Kielitieteilijä", 3108], ["Sanakuningas", 3268], ["Sanakeisari", 3432], ["Kennokuningas", 3600], ["Sanaoraakkeli", 3772], ["Sanatitaani", 3948], ["Kirjainlegenda", 4128], ["Sanaviisas", 4312], ["Sanamestari", 4500], ["Sanalegenda", 4692], ["Sanataivaan tähti", 4888], ["Kielen kuningas", 5088], ["Sanapesän suurmestari", 5292]];
+const LEVELS=[["Aakkonen", 0], ["Tavu", 12], ["Kirjainkokelas", 28], ["Sanansiemen", 48], ["Sananalku", 72], ["Sanatonttu", 100], ["Lukutoukka", 132], ["Kirjainkeräilijä", 168], ["Sanapoimija", 208], ["Sananikkari", 252], ["Tavutaituri", 300], ["Sananmetsästäjä", 352], ["Sanapelaaja", 408], ["Kirjainnikkari", 468], ["Sanaharrastaja", 532], ["Sanakeräilijä", 600], ["Sananiekka", 672], ["Sanaveikko", 748], ["Kirjainkuski", 828], ["Sanalähettiläs", 912], ["Sanatutkija", 1000], ["Sanaston vartija", 1092], ["Sanakirjailija", 1188], ["Kirjainmestari", 1288], ["Sanaseikkailija", 1392], ["Sanasoturi", 1500], ["Sanaritari", 1612], ["Kenno-osaaja", 1728], ["Pesänrakentaja", 1848], ["Sanaseppä", 1972], ["Kirjainvelho", 2100], ["Sanamaestro", 2232], ["Sanataikuri", 2368], ["Sanastrategi", 2508], ["Sanaguru", 2652], ["Sanatohtori", 2800], ["Sanaprofessori", 2952], ["Kielitieteilijä", 3108], ["Sanakuningas", 3268], ["Sanakeisari", 3432], ["Kennokuningas", 3600], ["Sanaoraakkeli", 3772], ["Sanatitaani", 3948], ["Kirjainlegenda", 4128], ["Sanaviisas", 4312], ["Sanamestari", 4500], ["Sanalegenda", 4692], ["Sanataivaan tähti", 4888], ["Kielen kuningas", 5088], ["SoneSanan suurmestari", 5292]];
 const levelOf=p=>{let i=0;LEVELS.forEach((l,k)=>{if(p>=l[1])i=k});return i};
 const EPOCH=Date.UTC(2026,0,1);
 const hkiDate=(off=0)=>{const d=new Date(Date.now()+off*864e5);return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Helsinki"}).format(d)};
@@ -302,7 +302,7 @@ function save(word){
     if(!nick)return;
     const p=points(),wl=[...found],body={p_player:uid,p_name:nick,p_day:today,p_points:p,p_words:wl.length,p_pangrams:wl.filter(w=>P.pang.has(w)).length,p_rank:rankOf()};
     if(word){body.p_letters=word.length;body.p_pangram=P.pang.has(word);body.p_word=word}
-    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(r=>{applyState(r);if(word&&P.pang.has(word))setTimeout(()=>say(bonus.has(word)?"Ensimmäisenä! +7 lisäpistettä":"Joku ehti ensin, ei lisäpisteitä",bonus.has(word)),1400)}).then(()=>pollNow()).catch(e=>console.warn("Sanapesä: tallennus epäonnistui",e));
+    chain=chain.then(()=>sbFetch("rpc/submit",{method:"POST",body:JSON.stringify(body)})).then(r=>{applyState(r);if(word&&P.pang.has(word))setTimeout(()=>say(bonus.has(word)?"Ensimmäisenä! +7 lisäpistettä":"Joku ehti ensin, ei lisäpisteitä",bonus.has(word)),1400)}).then(()=>pollNow()).catch(e=>console.warn("SoneSana: tallennus epäonnistui",e));
     return;
   }
   clearTimeout(saveT);saveT=setTimeout(()=>{
@@ -406,7 +406,7 @@ async function syncMine(){
     const missing=found.filter(w=>!server.has(w));
     if(missing.length){const r2=await sbFetch("rpc/add_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:today,p_list:missing})});applyState(r2)}
     if(!applyState(r)&&missing.length)save();
-  }catch(e){console.warn("Sanapesä: synkronointi epäonnistui",e)}
+  }catch(e){console.warn("SoneSana: synkronointi epäonnistui",e)}
 }
 $("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();await syncMine();buildPlayers()});
 async function startSb(){
