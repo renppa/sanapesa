@@ -35,6 +35,7 @@ body.past .rank,body.past .prog{display:none}
 body.past .entry,body.past .msg,body.past .ctrls{visibility:hidden}
 body.past .hive button{cursor:default}body.past .hive button:active{transform:none}
 .found .miss{opacity:.6}
+.found a.kts{color:inherit;text-decoration:none;border-radius:3px}.found a.kts:hover{text-decoration:underline}
 .hidebtn{margin:0 18px 14px;background:var(--accInk);color:#fff;height:36px;padding:0 16px;border-radius:18px;font-size:14px;font-weight:600}
 body.past .hidebtn{display:none}
 .found .veil{opacity:.75;font-weight:500}
@@ -186,6 +187,7 @@ function puzzleFor(dateStr){
 let bonusOn=false,bonus=new Set();
 let hideW=false;try{hideW=localStorage.getItem("sanapesa:hide")==="1"}catch(e){}
 const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)&&(!bonusOn||bonus.has(w))?7:0);
+const kts=w=>`<a class="kts" href="https://www.kielitoimistonsanakirja.fi/#/${esc(w)}" target="_blank" rel="noopener">${esc(w)}</a>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let today=hkiDate();let P=puzzleFor(today);
@@ -229,7 +231,7 @@ function renderProgress(){
     $("hideW").textContent="Näytä sanat";
   }else{
     $("fsum").innerHTML=found.length?`<span class="fw">${html}</span>`:"";
-    $("flist").innerHTML=html;
+    $("flist").innerHTML=ordered.map(w=>P.pang.has(w)?`<b>${kts(w)}</b>`:kts(w)).join(", ");
     $("hideW").textContent="Onko sulla joku homma kesken?";
   }
 }
@@ -278,8 +280,8 @@ function renderDay(){
   const at=(x,y)=>`left:calc(var(--g)*${x});top:calc(var(--g)*${y})`;
   $("hive").innerHTML=`<button class="mid" tabindex="-1" style="${at(1.197,.939)}">${Q.center}</button>`+Q.letters.filter(c=>c!==Q.center).map((c,i)=>`<button tabindex="-1" style="${at(pos[i][0],pos[i][1])}">${c}</button>`).join("");
   const words=[...Q.list.filter(w=>Q.pang.has(w)),...Q.list.filter(w=>!Q.pang.has(w)).sort((a,b)=>a.localeCompare(b,"fi"))];
-  const html=words.map(w=>{const s=Q.pang.has(w)?`<b>${esc(w)}</b>`:esc(w);return mine.size&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
-  $("fsum").innerHTML=`<span class="fw">${html}</span>`;$("flist").innerHTML=html;$("found").open=true;
+  const mk=f=>words.map(w=>{const s=Q.pang.has(w)?`<b>${f(w)}</b>`:f(w);return mine.size&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
+  $("fsum").innerHTML=`<span class="fw">${mk(esc)}</span>`;$("flist").innerHTML=mk(kts);$("found").open=true;
 }
 $("hideW").onclick=()=>{hideW=!hideW;try{localStorage.setItem("sanapesa:hide",hideW?"1":"0")}catch(e){}if(hideW)$("found").open=false;renderProgress()};
 $("prevD").onclick=()=>{view=addDays(view,-1);renderDay()};
