@@ -136,7 +136,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
   <div class="leftcol side">
   <aside class="board card" aria-labelledby="lbh">
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
-      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Kaikki ajat</button></div></div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Sarjataulukko</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
     <div id="lb"><p class="empty">Ladataan tulostaulua…</p></div>
     <p class="note" id="lbnote">Tulostaululla näkyvät nimesi, pisteesi ja sanojen määrä. Löytämäsi sanat pysyvät vain sinun nähtävinäsi.</p>
@@ -372,15 +372,21 @@ async function renderBoard(){
   renderFeed();renderLongest();
   let rows;
   if(tab==="day")rows=players.filter(x=>x.d===today&&x.p>0).sort((a,b)=>b.p-a.p||b.n-a.n);
-  else rows=players.map(x=>{if(x.hist===undefined&&x.tot!==undefined)return x;const h=x.hist||{};const v=Object.values(h).filter(n=>typeof n==="number");return{...x,tot:v.reduce((a,b)=>a+b,0),days:v.filter(n=>n>0).length}}).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
-  if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Ei vielä tuloksia."}</p>`;return}
+  else{
+    if(mode!=="sb"){
+      const best={};for(const x of players)for(const [d,v] of Object.entries(x.hist||{}))if(d<today&&typeof v==="number"&&v>0)best[d]=Math.max(best[d]||0,v);
+      for(const x of players){x.wins=Object.entries(x.hist||{}).filter(([d,v])=>best[d]&&v===best[d]).length;x.pgw=0;x.lp=3*x.wins}
+    }
+    rows=players.filter(x=>(x.lp||0)>0).sort((a,b)=>b.lp-a.lp||b.wins-a.wins||b.pgw-a.pgw);
+  }
+  if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Sarjataulukossa ei ole vielä pisteitä. Päivän voittaja saa 3 pistettä päivän päätteeksi, ja päivän sanan ensimmäinen löytäjä 1 pisteen."}</p>`;return}
   const names=await getNames(rows.map(r=>r.id));
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
-  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n">Päivät</th><th class="n">Pist.</th></tr>`;
+  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n" title="Päivävoitot">Voitot</th><th class="n" title="Ensimmäisenä löydetyt päivän sanat">Päiv.</th><th class="n">Pist.</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
     ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
-    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
-  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.wins||0}</td><td class="n">${r.pgw||0}</td><td class="n"><b>${r.lp||0}</b></td></tr>`).join("");
+  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`+(tab==="all"?`<p class="note">Päivän eniten pisteitä kerännyt saa 3 pistettä päivän päätteeksi. Päivän sanan ensimmäinen löytäjä saa 1 pisteen per sana.</p>`:"");
 }
 let chatLast=null,chatMsgs=[],chatOpen=false,unread=0;
 const EMOJI="😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😭 😢 😡 😱 😴 🙄 😏 😇 🤗 🤓 🥳 😬 🤯 🤪 😜 👍 👎 👏 🙏 💪 🤝 👋 👀 ❤️ 💔 🔥 🎉 💯 ✅ ❌ ⭐ ☕ 🍺 🍕 🎂 🏆 🤷 🙈 💩".split(" ");
@@ -405,12 +411,11 @@ $("chatForm").addEventListener("submit",async e=>{
   try{await sbFetch("rpc/post_chat",{method:"POST",body:JSON.stringify({p_name:nick,p_body:v.slice(0,200)})});pollNow()}catch(err){i.value=v}
 });
 let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],sbLong=null,pollT=null,pollMs=15000;
-async function loadTotals(){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;buildPlayers()}
+async function loadTotals(){const tr=await sbFetch("rpc/league",{method:"POST",body:"{}"});sbTot={};for(const x of tr||[])sbTot[x[0]]={player_id:x[0],name:x[1],wins:+x[2]||0,pgw:+x[3]||0,lp:+x[4]||0};buildPlayers()}
 function buildPlayers(){
   const by={};
-  for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,tot:+x.total||0,days:+x.days||0};
-  for(const r of Object.values(sbToday)){const o=by[r[0]]||(by[r[0]]={id:r[0],tot:0,days:0});o.nick=r[1];o.d=today;o.p=+r[2]||0;o.n=+r[3]||0;o.g=+r[4]||0;o.r=+r[5]||0}
-  const me=by[uid];if(me&&sbToday[uid]&&!sbTot[uid]){me.tot=me.p;me.days=me.p>0?1:0}
+  for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,wins:x.wins,pgw:x.pgw,lp:x.lp};
+  for(const r of Object.values(sbToday)){const o=by[r[0]]||(by[r[0]]={id:r[0],wins:0,pgw:0,lp:0});o.nick=r[1];o.d=today;o.p=+r[2]||0;o.n=+r[3]||0;o.g=+r[4]||0;o.r=+r[5]||0}
   players=Object.values(by);renderBoard();
 }
 async function loadSb(){
@@ -449,6 +454,7 @@ function applyState(r){
   bonus=nb;
   const added=mergeWords(r.w);
   if(bchg&&!added){renderProgress();save()}
+  if(bchg&&mode==="sb")loadTotals().catch(()=>{});
   return added||bchg;
 }
 function mergeWords(arr){
