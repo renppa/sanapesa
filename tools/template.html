@@ -162,6 +162,37 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
   </aside>
 </div>
 
+<style>
+[hidden]{display:none!important}
+.chat{position:fixed;left:16px;bottom:16px;z-index:50;font-size:15px}
+.chatbtn{height:48px;padding:0 20px;border-radius:24px;background:var(--acc);color:var(--accInk);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.chatbtn .badge{background:var(--accInk);color:#fff;border-radius:10px;min-width:20px;height:20px;padding:0 6px;font-size:12px;display:grid;place-items:center}
+.chatpanel{width:min(340px,calc(100vw - 32px));height:min(460px,calc(100vh - 100px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;margin-bottom:10px}
+.chathead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.chathead button{width:32px;height:32px;border-radius:50%;font-size:20px;line-height:1}
+.chatlog{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.cmsg{max-width:85%;align-self:flex-start;background:var(--tile);border-radius:12px 12px 12px 4px;padding:6px 10px;overflow-wrap:anywhere}
+.cmsg.me{align-self:flex-end;background:var(--acc);color:var(--accInk);border-radius:12px 12px 4px 12px}
+.cmsg .who{display:block;font-size:12px;font-weight:700;opacity:.8}
+.cmsg time{display:block;font-size:11px;opacity:.6;text-align:right;margin-top:2px}
+.chatin{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);align-items:center}
+.chatin input{flex:1;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 14px}
+.chatin button{width:40px;height:40px;border-radius:50%;flex:none;font-size:20px;display:grid;place-items:center}
+.chatin .send{background:var(--acc);color:var(--accInk);font-size:18px}
+.emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px 8px;border-top:1px solid var(--line);max-height:150px;overflow-y:auto}
+.emojis button{height:36px;font-size:22px;border-radius:8px}.emojis button:hover{background:var(--tile)}
+.chatnote{color:var(--mute);font-size:13px;text-align:center;margin:auto 0}
+</style>
+<div class="chat" id="chat" hidden>
+  <div class="chatpanel" id="chatPanel" hidden>
+    <div class="chathead"><span>Chat</span><button type="button" id="chatClose" aria-label="Sulje chat">×</button></div>
+    <div class="chatlog" id="chatLog" aria-live="polite"><p class="chatnote">Ei vielä viestejä.</p></div>
+    <div class="emojis" id="emojis" hidden></div>
+    <form class="chatin" id="chatForm"><button type="button" id="emojiBtn" aria-label="Emojit">😊</button><input id="chatIn" maxlength="200" autocomplete="off" placeholder="Kirjoita viesti"><button type="submit" class="send" aria-label="Lähetä">➤</button></form>
+  </div>
+  <button type="button" class="chatbtn" id="chatBtn">Chat <span class="badge" id="chatBadge" hidden>0</span></button>
+</div>
+
 <script>
 const DATA=__DATA__;
 </script>
@@ -351,6 +382,28 @@ async function renderBoard(){
     :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}<span class="sub">${esc(LEVELS[levelOf(r.tot)][0])}</span></td><td class="n">${r.days}</td><td class="n"><b>${r.tot}</b></td></tr>`).join("");
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
+let chatLast=null,chatMsgs=[],chatOpen=false,unread=0;
+const EMOJI="😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😭 😢 😡 😱 😴 🙄 😏 😇 🤗 🤓 🥳 😬 🤯 🤪 😜 👍 👎 👏 🙏 💪 🤝 👋 👀 ❤️ 💔 🔥 🎉 💯 ✅ ❌ ⭐ ☕ 🍺 🍕 🎂 🏆 🤷 🙈 💩".split(" ");
+function renderChat(){
+  const log=$("chatLog");const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+  $("chatBadge").hidden=!unread;$("chatBadge").textContent=unread>99?"99+":unread;
+  if(!chatMsgs.length){log.innerHTML='<p class="chatnote">Ei vielä viestejä.</p>';return}
+  const me=nameKey(nick||"");
+  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${esc(m[2])}<time>${hhmm(+m[3])}</time></div>`}).join("");
+  if(atBottom||chatOpen)log.scrollTop=log.scrollHeight;
+}
+function setChat(open){chatOpen=open;$("chatPanel").hidden=!open;$("chatBtn").hidden=open;if(open){unread=0;renderChat();$("chatLog").scrollTop=$("chatLog").scrollHeight;if(nick)$("chatIn").focus();pollNow()}else{$("emojis").hidden=true;renderChat()}}
+$("chatBtn").onclick=()=>setChat(true);
+$("chatClose").onclick=()=>setChat(false);
+$("emojis").innerHTML=EMOJI.map(e=>`<button type="button">${e}</button>`).join("");
+$("emojiBtn").onclick=()=>{$("emojis").hidden=!$("emojis").hidden};
+$("emojis").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=$("chatIn"),s=i.selectionStart??i.value.length;i.value=(i.value.slice(0,s)+b.textContent+i.value.slice(i.selectionEnd??s)).slice(0,200);i.focus();const p=s+b.textContent.length;i.setSelectionRange(p,p)});
+$("chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();const i=$("chatIn"),v=i.value.trim();if(!v)return;
+  if(!nick){showNick();$("nickIn").focus();return}
+  i.value="";$("emojis").hidden=true;
+  try{await sbFetch("rpc/post_chat",{method:"POST",body:JSON.stringify({p_name:nick,p_body:v.slice(0,200)})});pollNow()}catch(err){i.value=v}
+});
 let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],sbLong=null,pollT=null,pollMs=15000;
 async function loadTotals(){const tr=await sbFetch("player_totals?select=player_id,name,total,days");sbTot={};for(const x of tr||[])sbTot[x.player_id]=x;buildPlayers()}
 function buildPlayers(){
@@ -361,7 +414,7 @@ function buildPlayers(){
   players=Object.values(by);renderBoard();
 }
 async function loadSb(){
-  const res=await sbFetch("rpc/sync",{method:"POST",body:JSON.stringify({p_day:today,p_since:sbSince,p_ev:sbEv})});
+  const res=await sbFetch("rpc/sync2",{method:"POST",body:JSON.stringify({p_day:today,p_since:sbSince,p_ev:sbEv,p_chat:chatLast})});
   if(!res)return false;
   sbSince=res.t;
   for(const r of res.s||[])sbToday[r[0]]=r;
@@ -369,12 +422,17 @@ async function loadSb(){
   for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
   if(sbEv===null)sbEv=0;
   if(sbEvents.length>20)sbEvents=sbEvents.slice(-20);
-  const changed=(res.s||[]).length+(res.e||[]).length>0;
+  const first=chatLast===null;let newOthers=0;
+  for(const c of res.c||[]){if(chatMsgs.some(m=>m[0]===c[0]))continue;chatMsgs.push(c);if(chatLast===null||c[0]>chatLast)chatLast=c[0];if(!first&&nameKey(c[1])!==nameKey(nick||""))newOthers++}
+  if(chatLast===null)chatLast=0;
+  if(chatMsgs.length>100)chatMsgs=chatMsgs.slice(-100);
+  if((res.c||[]).length){if(!chatOpen&&newOthers){unread+=newOthers}renderChat()}
+  const changed=(res.s||[]).length+(res.e||[]).length+(res.c||[]).length>0;
   if(changed)buildPlayers();
   return changed;
 }
 function schedule(){clearTimeout(pollT);if(!document.hidden)pollT=setTimeout(poll,pollMs)}
-async function poll(){let ch=false;try{ch=await loadSb()}catch(e){}pollMs=ch?15000:Math.min(Math.round(pollMs*1.5),60000);schedule()}
+async function poll(){let ch=false;try{ch=await loadSb()}catch(e){}pollMs=chatOpen?5000:ch?15000:Math.min(Math.round(pollMs*1.5),60000);schedule()}
 function pollNow(){pollMs=15000;clearTimeout(pollT);return poll()}
 function showNick(){
   const f=$("nick");f.hidden=false;$("nickIn").value=nick;
@@ -413,7 +471,7 @@ async function syncMine(){
 }
 $("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();await syncMine();buildPlayers()});
 async function startSb(){
-  mode="sb";bonusOn=true;renderProgress();
+  mode="sb";bonusOn=true;renderProgress();$("chat").hidden=false;
   nick=lsGet("sanapesa:nick")||"";
   uid=nick?await nameUuid(nick):"-";
   if(nick)nickNote();else showNick();
