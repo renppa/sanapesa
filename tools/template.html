@@ -27,6 +27,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
 .date{color:var(--mute);font-size:17px}
+.board{position:relative}
+.info{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font-size:13px;font-weight:700;font-style:italic;display:grid;place-items:center;line-height:1}
+.info:hover,.info[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.infotip{position:absolute;top:38px;right:10px;z-index:5;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.5;padding:8px 12px;border-radius:8px;white-space:nowrap}
 .daynav{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 0 6px}
 .daynav button{width:32px;height:32px;border-radius:50%;background:var(--tile);font-size:22px;line-height:1;display:grid;place-items:center;padding-bottom:3px}
 .daynav button.off{visibility:hidden}
@@ -134,7 +138,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
   <div class="leftcol side">
-  <aside class="board card" aria-labelledby="lbh">
+  <aside class="board card" aria-labelledby="lbh"><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p</div>
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Sarjataulukko</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
@@ -346,7 +350,9 @@ function save(word){
     chain=chain.then(()=>db.doc("players/"+uid).set(pub)).then(()=>db.doc(`data/users/${uid}/progress`).set({d:today,w:wl,t:{...foundT}})).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;$("lbnote").textContent="Sinulla on vain lukuoikeus, joten pisteesi eivät tallennu tulostaululle."}});
   },700);
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(mode==="sb"&&tab==="all")loadTotals().catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
+$("lbInfo").onclick=e=>{e.stopPropagation();const o=$("lbTip").hidden;$("lbTip").hidden=!o;$("lbInfo").setAttribute("aria-expanded",o)};
+document.addEventListener("click",()=>{if(!$("lbTip").hidden){$("lbTip").hidden=true;$("lbInfo").setAttribute("aria-expanded",false)}});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$("lbInfo").hidden=tab!=="all";$("lbTip").hidden=true;if(mode==="sb"&&tab==="all")loadTotals().catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
 async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
 let seenFeed=new Set(),lastFeed="";
 async function renderFeed(){
@@ -386,7 +392,7 @@ async function renderBoard(){
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
     ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
     :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.wins||0}</td><td class="n">${r.pgw||0}</td><td class="n"><b>${r.lp||0}</b></td></tr>`).join("");
-  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`+(tab==="all"?`<p class="note">Päivän eniten pisteitä kerännyt saa 3 pistettä päivän päätteeksi. Päivän sanan ensimmäinen löytäjä saa 1 pisteen per sana.</p>`:"");
+  $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 let chatLast=null,chatMsgs=[],chatOpen=false,unread=0;
 const EMOJI="😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😭 😢 😡 😱 😴 🙄 😏 😇 🤗 🤓 🥳 😬 🤯 🤪 😜 👍 👎 👏 🙏 💪 🤝 👋 👀 ❤️ 💔 🔥 🎉 💯 ✅ ❌ ⭐ ☕ 🍺 🍕 🎂 🏆 🤷 🙈 💩".split(" ");
