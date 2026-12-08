@@ -389,7 +389,7 @@ function renderChat(){
   $("chatBadge").hidden=!unread;$("chatBadge").textContent=unread>99?"99+":unread;
   if(!chatMsgs.length){log.innerHTML='<p class="chatnote">Ei vielä viestejä.</p>';return}
   const me=nameKey(nick||"");
-  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${esc(m[2])}<time>${hhmm(+m[3])}</time></div>`}).join("");
+  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${esc(m[2])}</div>`}).join("");
   if(atBottom||chatOpen)log.scrollTop=log.scrollHeight;
 }
 function setChat(open){chatOpen=open;$("chatPanel").hidden=!open;$("chatBtn").hidden=open;if(open){unread=0;renderChat();$("chatLog").scrollTop=$("chatLog").scrollHeight;if(nick)$("chatIn").focus();pollNow()}else{$("emojis").hidden=true;renderChat()}}
