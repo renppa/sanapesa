@@ -294,10 +294,10 @@ $("hive").addEventListener("click",e=>{const b=e.target.closest("button");if(b)a
 $("del").onclick=()=>{cur=cur.slice(0,-1);renderEntry()};
 $("ent").onclick=submit;
 $("shuf").onclick=()=>{for(let i=outer.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[outer[i],outer[j]]=[outer[j],outer[i]]}renderHive()};
-for(const id of ["hive","del","ent","shuf"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.blur()});
+document.addEventListener("click",e=>{const b=e.target.closest("button,summary");if(b&&!b.closest("form"))b.blur()});
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea"))return;
-  if(e.key==="Enter"){if(e.target.closest("button,summary"))return;e.preventDefault();submit()}
+  if(e.key==="Enter"){if(e.target.closest("button,summary")&&!cur)return;e.preventDefault();if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();submit()}
   else if(e.key==="Backspace"){e.preventDefault();cur=cur.slice(0,-1);renderEntry()}
   else if(/^[a-zåäö]$/i.test(e.key)){add(e.key.toLowerCase())}
   else if(e.key===" "&&!e.target.closest("button,summary")&&view===today){e.preventDefault();$("shuf").click()}
