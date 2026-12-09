@@ -188,6 +188,8 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .chatin .send{background:var(--acc);color:var(--accInk);font-size:18px}
 .emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px 8px;border-top:1px solid var(--line);max-height:150px;overflow-y:auto}
 .emojis button{height:36px;font-size:22px;border-radius:8px}.emojis button:hover{background:var(--tile)}
+.ez{display:inline-block;background:#ffd23f;color:#2a1512;font-weight:800;font-size:12px;line-height:1.4;padding:0 6px;border-radius:5px;letter-spacing:.04em;transform:rotate(-5deg);vertical-align:1px;font-style:italic}
+.emojis .ez{font-size:13px}
 .chatnote{color:var(--mute);font-size:13px;text-align:center;margin:auto 0}
 </style>
 <div class="chat" id="chat" hidden>
@@ -404,13 +406,13 @@ function renderChat(){
   $("chatBadge").hidden=!unread;$("chatBadge").textContent=unread>99?"99+":unread;
   if(!chatMsgs.length){log.innerHTML='<p class="chatnote">Ei vielä viestejä.</p>';return}
   const me=nameKey(nick||"");
-  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${esc(m[2])}</div>`}).join("");
+  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${esc(m[2]).replace(/:ez:/gi,'<span class="ez">EZ</span>')}</div>`}).join("");
   if(atBottom||chatOpen)log.scrollTop=log.scrollHeight;
 }
 function setChat(open){chatOpen=open;if(open){unread=0;renderChat();$("chatLog").scrollTop=$("chatLog").scrollHeight;if(nick)$("chatIn").focus();pollNow()}else{$("emojis").hidden=true;renderChat()}}
-$("emojis").innerHTML=EMOJI.map(e=>`<button type="button">${e}</button>`).join("");
+$("emojis").innerHTML=`<button type="button" data-ins=":ez:" aria-label="EZ"><span class="ez">EZ</span></button>`+EMOJI.map(e=>`<button type="button">${e}</button>`).join("");
 $("emojiBtn").onclick=()=>{$("emojis").hidden=!$("emojis").hidden};
-$("emojis").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const i=$("chatIn"),s=i.selectionStart??i.value.length;i.value=(i.value.slice(0,s)+b.textContent+i.value.slice(i.selectionEnd??s)).slice(0,200);i.focus();const p=s+b.textContent.length;i.setSelectionRange(p,p)});
+$("emojis").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const ins=b.dataset.ins||b.textContent;const i=$("chatIn"),s=i.selectionStart??i.value.length;i.value=(i.value.slice(0,s)+ins+i.value.slice(i.selectionEnd??s)).slice(0,200);i.focus();const p=s+ins.length;i.setSelectionRange(p,p)});
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const i=$("chatIn"),v=i.value.trim();if(!v)return;
   if(!nick){showNick();$("nickIn").focus();return}
