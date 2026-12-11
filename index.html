@@ -149,7 +149,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
   <div class="leftcol side">
-  <aside class="board card" aria-labelledby="lbh"><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p</div>
+  <aside class="board card" aria-labelledby="lbh"><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p<br>Viikon eniten sanoja 1 p</div>
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Sarjataulukko</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
@@ -410,10 +410,10 @@ async function renderBoard(){
   if(!rows.length){$("lb").innerHTML=`<p class="empty">${tab==="day"?"Kukaan ei ole vielä saanut pisteitä tänään. Ole ensimmäinen!":"Sarjataulukossa ei ole vielä pisteitä. Päivän voittaja saa 3 pistettä päivän päätteeksi, ja päivän sanan ensimmäinen löytäjä 1 pisteen."}</p>`;return}
   const names=await getNames(rows.map(r=>r.id));
   const nm=r=>r.nick||(names[r.id]&&names[r.id].name)||"Pelaaja";
-  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n" title="Päivävoitot">Voitot</th><th class="n" title="Ensimmäisenä löydetyt päivän sanat">Päiv.</th><th class="n">Pist.</th></tr>`;
+  const head=tab==="day"?`<tr><th>#</th><th>Pelaaja</th><th class="n">Sanat</th><th class="n">Pist.</th></tr>`:`<tr><th>#</th><th>Pelaaja</th><th class="n" title="Päivävoitot">Voitot</th><th class="n" title="Ensimmäisenä löydetyt päivän sanat">Päiv.</th><th class="n" title="Viikkovoitot (eniten sanoja)">Vk.</th><th class="n">Pist.</th></tr>`;
   const body=rows.slice(0,50).map((r,i)=>tab==="day"
     ?`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}${r.g>0?'<span class="tag">päivän sana</span>':""}<span class="sub">${esc(LEVELS[Math.min(49,+r.r||0)][0])}</span></td><td class="n">${+r.n||0}</td><td class="n"><b>${+r.p||0}</b></td></tr>`
-    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.wins||0}</td><td class="n">${r.pgw||0}</td><td class="n"><b>${r.lp||0}</b></td></tr>`).join("");
+    :`<tr class="${r.id===uid?"me":""}"><td class="pos">${i+1}</td><td>${esc(nm(r))}</td><td class="n">${r.wins||0}</td><td class="n">${r.pgw||0}</td><td class="n">${r.wk||0}</td><td class="n"><b>${r.lp||0}</b></td></tr>`).join("");
   $("lb").innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 let chatLast=null,chatMsgs=[],chatOpen=false,unread=0;
@@ -439,10 +439,10 @@ $("chatForm").addEventListener("submit",async e=>{
   try{await sbFetch("rpc/post_chat",{method:"POST",body:JSON.stringify({p_name:nick,p_body:v.slice(0,200)})});pollNow()}catch(err){i.value=v}
 });
 let sbToday={},sbTot={},sbSince=null,sbEv=null,sbEvents=[],sbLong=null,pollT=null,pollMs=15000;
-async function loadTotals(){const tr=await sbFetch("rpc/league",{method:"POST",body:"{}"});sbTot={};for(const x of tr||[])sbTot[x[0]]={player_id:x[0],name:x[1],wins:+x[2]||0,pgw:+x[3]||0,lp:+x[4]||0};buildPlayers()}
+async function loadTotals(){const tr=await sbFetch("rpc/league",{method:"POST",body:"{}"});sbTot={};for(const x of tr||[])sbTot[x[0]]={player_id:x[0],name:x[1],wins:+x[2]||0,pgw:+x[3]||0,lp:+x[4]||0,wk:+x[5]||0};buildPlayers()}
 function buildPlayers(){
   const by={};
-  for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,wins:x.wins,pgw:x.pgw,lp:x.lp};
+  for(const x of Object.values(sbTot))by[x.player_id]={id:x.player_id,nick:x.name,wins:x.wins,pgw:x.pgw,lp:x.lp,wk:x.wk};
   for(const r of Object.values(sbToday)){const o=by[r[0]]||(by[r[0]]={id:r[0],wins:0,pgw:0,lp:0});o.nick=r[1];o.d=today;o.p=+r[2]||0;o.n=+r[3]||0;o.g=+r[4]||0;o.r=+r[5]||0}
   players=Object.values(by);renderBoard();
 }
