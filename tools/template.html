@@ -415,7 +415,31 @@ let mode=null,db=null,user=null,uid=null,hist={},canWrite=true,players=[],tab="d
 let saveT,chain=Promise.resolve();
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const sbFetch=(path,opt={})=>fetch(SB.url+"/rest/v1/"+path,{...opt,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(async r=>{if(!r.ok)throw new Error(r.status);const s=await r.text();return s?JSON.parse(s):null});
+const getTok=()=>{try{const o=JSON.parse(lsGet("sanapesa:tok")||"null");return o&&o.k===nameKey(nick||"")?o.t:null}catch(e){return null}};
+const sbFetch=(path,opt={})=>{let body=opt.body;if(typeof body==="string"&&!path.startsWith("rpc/pin_")&&body.includes('"p_name"')){try{const o=JSON.parse(body);const t=getTok();if(t&&nameKey(o.p_name||"")===nameKey(nick||"")){o.p_tok=t;body=JSON.stringify(o)}}catch(e){}}
+  return fetch(SB.url+"/rest/v1/"+path,{...opt,body,headers:{apikey:SB.key,"Content-Type":"application/json",...(opt.headers||{})}}).then(async r=>{const s=await r.text();if(!r.ok){if(s.includes("pin_required"))pinFlow(true);throw new Error(r.status)}return s?JSON.parse(s):null})};
+let pinP=null;
+function pinFlow(force){
+  if(mode!=="sb"||!nick)return Promise.resolve(false);
+  if(pinP)return pinP;
+  pinP=new Promise(async done=>{
+    const fin=v=>{pinP=null;done(v)};
+    let st=null;try{st=await sbFetch("rpc/pin_status",{method:"POST",body:JSON.stringify({p_name:nick})})}catch(e){}
+    if(!st){fin(false);return}
+    if(st.has&&getTok()&&!force){fin(true);return}
+    const login=!!st.has;
+    lsSet("sanapesa:tok","");
+    modal(`<h3>${login?"Kirjaudu":"Suojaa nimesi"}</h3><p>${login?`Nimi <b>${esc(nick)}</b> on suojattu PIN-koodilla. Syötä PIN-koodi.`:`Valitse 4-numeroinen PIN-koodi nimelle <b>${esc(nick)}</b>. Sen jälkeen kukaan muu ei voi pelata nimelläsi. Tarvitset koodin vain uudella laitteella.`}</p><form class="addw" id="pinForm"><input id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"><button type="submit" class="mb p">${login?"Kirjaudu":"Tallenna"}</button></form><p class="addmsg" id="pinMsg"></p><div class="mbtns"><button type="button" class="mb" id="pinOther">Vaihda nimeä</button></div>`);
+    const inp=$("pinIn");inp.focus();inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,4)};
+    $("pinOther").onclick=()=>{closeModal();lsSet("sanapesa:tok","");showNick();$("nickIn").focus();fin(false)};
+    $("pinForm").onsubmit=async e=>{e.preventDefault();const v=inp.value;if(!/^\d{4}$/.test(v)){$("pinMsg").textContent="Syötä 4 numeroa.";return}
+      let r=null;try{r=await sbFetch(login?"rpc/pin_login":"rpc/pin_set",{method:"POST",body:JSON.stringify({p_name:nick,p_pin:v})})}catch(err){}
+      if(r&&r.ok&&r.tok){lsSet("sanapesa:tok",JSON.stringify({k:nameKey(nick),t:r.tok}));closeModal();fin(true);syncMine().then(()=>buildPlayers());return}
+      if(r&&r.has===true&&!login){closeModal();pinP=null;fin(false);pinFlow();return}
+      $("pinMsg").textContent=(r&&r.err)||"Yhteysvirhe, yritä uudelleen.";inp.value="";inp.focus()};
+  });
+  return pinP;
+}
 function save(word){
   lsSet(LS,JSON.stringify(found));lsSet(LS+":t",JSON.stringify(foundT));
   if(!mode||!uid||uid==="-"||!canWrite)return;
@@ -568,7 +592,7 @@ async function syncMine(){
     if(!applyState(r)&&missing.length)save();
   }catch(e){console.warn("SoneSana: synkronointi epäonnistui",e)}
 }
-$("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();await syncMine();buildPlayers()});
+$("nick").addEventListener("submit",async e=>{e.preventDefault();const v=$("nickIn").value.trim().replace(/\s+/g," ").slice(0,24);if(!v)return;nick=v;lsSet("sanapesa:nick",nick);uid=await nameUuid(nick);$("nick").hidden=true;nickNote();if(mode==="sb"&&!(await pinFlow()))return;await syncMine();buildPlayers()});
 /* ---------- AREENA (1vs1) ---------- */
 const AR={TICK:50,LEN:8000,SPEED:20,GAP:360,QGAP:300,HITT:10,BASE:5};
 let ws=null,wsOk=false,wsTry=0,wsHb=null,arPoll=null,srvOff=0;
@@ -755,6 +779,7 @@ async function startSb(){
   if(nick)nickNote();else showNick();
   try{await Promise.all([loadSb(),loadTotals()]);buildPlayers()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
   sbFetch("rpc/custom_words2",{method:"POST",body:JSON.stringify({p_name:nick||""})}).then(list=>{if(!Array.isArray(list))return;lsSet("sanapesa:custom",JSON.stringify(list));if(mergeCustom(list,today)){const oldP=P;P=puzzleFor(today);if(HV===oldP)HV=P;MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);TOTAL=P.list.length;renderProgress()}}).catch(()=>{});
+  if(nick)await pinFlow();
   await syncMine();
   arInit();
   if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]<points()))save();
