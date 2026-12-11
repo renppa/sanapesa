@@ -379,8 +379,9 @@ function renderDay(){
 $("sortbar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sortMode=b.dataset.s;try{localStorage.setItem("sanapesa:sort",sortMode)}catch(_){}renderProgress()});
 function applyTheme(v){try{localStorage.setItem("sanapesa:theme",v)}catch(e){}if(v==="light"||v==="dark")document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
 function openSettings(){
-  let th="auto";try{th=localStorage.getItem("sanapesa:theme")||"auto"}catch(e){}
-  modal(`<h3>Asetukset</h3><h4>Teema</h4><div class="thsel">${[["auto","Automaattinen"],["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
+  let th="";try{th=localStorage.getItem("sanapesa:theme")||""}catch(e){}
+  if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  modal(`<h3>Asetukset</h3><div class="thsel">${[["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
   document.querySelectorAll(".thsel button").forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);document.querySelectorAll(".thsel button").forEach(x=>x.classList.toggle("on",x===b))});
   $("mClose").onclick=closeModal;
   if(mode==="sb")$("addForm").onsubmit=async e=>{
