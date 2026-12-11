@@ -2,6 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
+<script>try{var th=localStorage.getItem("sanapesa:theme");if(th==="light"||th==="dark")document.documentElement.dataset.theme=th}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SoneSana</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23262222%22/%3E%3Cg%20fill=%22%235a5150%22%3E%3Ccircle%20cx=%2224%22%20cy=%2215%22%20r=%228%22/%3E%3Ccircle%20cx=%2240%22%20cy=%2215%22%20r=%228%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2232%22%20r=%228%22/%3E%3Ccircle%20cx=%2248%22%20cy=%2232%22%20r=%228%22/%3E%3Ccircle%20cx=%2224%22%20cy=%2249%22%20r=%228%22/%3E%3Ccircle%20cx=%2240%22%20cy=%2249%22%20r=%228%22/%3E%3C/g%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%228%22%20fill=%22%23fb5a49%22/%3E%3C/svg%3E">
@@ -31,7 +32,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-
 h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
 .date{color:var(--mute);font-size:17px}
 .board{position:relative}
-.info{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font-size:13px;font-weight:700;font-style:italic;display:grid;place-items:center;line-height:1}
+.gear{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;color:var(--mute);display:grid;place-items:center}.gear:hover{color:var(--acc);background:var(--tile)}
+.thsel{display:flex;gap:6px;margin:0 0 16px}.thsel button{flex:1;height:36px;border-radius:18px;background:var(--tile);font-weight:600;font-size:14px}.thsel button.on{background:var(--acc);color:var(--accInk)}
+.addw{display:flex;gap:8px}.addw input{flex:1;height:42px;border-radius:21px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 16px}
+.mdlg h4{margin:0 0 8px;font-size:15px}.addmsg{font-size:14px;margin:8px 0 0;min-height:20px}
+.info{position:absolute;top:12px;right:44px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font-size:13px;font-weight:700;font-style:italic;display:grid;place-items:center;line-height:1}
 .info:hover,.info[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
 .infotip{position:absolute;top:38px;right:10px;z-index:5;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.5;padding:8px 12px;border-radius:8px;white-space:nowrap}
 .daynav{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 0 6px}
@@ -146,7 +151,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
   <div class="leftcol side">
-  <aside class="board card" aria-labelledby="lbh"><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p<br>Viikon eniten sanoja 1 p</div>
+  <aside class="board card" aria-labelledby="lbh"><button type="button" class="gear" id="gearBtn" aria-label="Asetukset" title="Asetukset"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p<br>Viikon eniten sanoja 1 p</div>
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Sarjataulukko</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
@@ -271,8 +276,11 @@ const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)&&(!bonusOn||bonus.ha
 const kts=w=>`<a class="kts" href="https://www.kielitoimistonsanakirja.fi/#/${esc(w)}" target="_blank" rel="noopener">${esc(w)}</a>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem("sanapesa:custom")||"[]")}catch(e){}
+function mergeCustom(list,td){const s=new Set(DATA.w);let ch=false;for(const [w,d] of list||[]){if(typeof w==="string"&&d<td&&!s.has(w)){DATA.w.push(w);s.add(w);ch=true}}return ch}
+mergeCustom(CUSTOM,hkiDate());
 let today=hkiDate();let P=puzzleFor(today);
-const MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);
+let MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);
 let found=[];let cur="";let outer=P.letters.filter(c=>c!==P.center);let HV=P;
 const LS="sanapesa:"+today;
 try{found=JSON.parse(localStorage.getItem(LS)||"[]").filter(w=>P.words.has(w))}catch(e){}
@@ -281,7 +289,7 @@ const evList=()=>found.filter(w=>foundT[w]).map(w=>({l:w.length,g:P.pang.has(w)?
 const hhmm=ts=>new Intl.DateTimeFormat("fi-FI",{timeZone:"Europe/Helsinki",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(ts)).replace(".",":");
 
 const points=()=>found.reduce((a,w)=>a+score(w,P),0);
-const TOTAL=P.list.length;
+let TOTAL=P.list.length;
 const lvlTh=i=>Math.ceil(i*TOTAL/49);
 const dayLevel=n=>{let i=0;for(let k=1;k<50;k++)if(n>=lvlTh(k))i=k;return i};
 const rankOf=()=>dayLevel(found.length);
@@ -369,6 +377,22 @@ function renderDay(){
   $("fsum").innerHTML=`<span class="fw">${mk(esc)}</span>`;$("flist").innerHTML=mk(kts);$("found").open=true;
 }
 $("sortbar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sortMode=b.dataset.s;try{localStorage.setItem("sanapesa:sort",sortMode)}catch(_){}renderProgress()});
+function applyTheme(v){try{localStorage.setItem("sanapesa:theme",v)}catch(e){}if(v==="light"||v==="dark")document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
+function openSettings(){
+  let th="auto";try{th=localStorage.getItem("sanapesa:theme")||"auto"}catch(e){}
+  modal(`<h3>Asetukset</h3><h4>Teema</h4><div class="thsel">${[["auto","Automaattinen"],["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
+  document.querySelectorAll(".thsel button").forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);document.querySelectorAll(".thsel button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("mClose").onclick=closeModal;
+  if(mode==="sb")$("addForm").onsubmit=async e=>{
+    e.preventDefault();const v=$("addIn").value.trim().toLowerCase();if(!v)return;
+    if(!nick){$("addMsg").textContent="Aseta ensin nimimerkki tulostaulusta.";return}
+    if(!/^[a-zäö]{4,40}$/.test(v)){$("addMsg").textContent="Sanassa saa olla vain kirjaimia a–ö, vähintään 4.";return}
+    if(DATA.w.includes(v)){$("addMsg").textContent="Sana on jo sanalistalla.";return}
+    const r=await sbFetch("rpc/add_word",{method:"POST",body:JSON.stringify({p_name:nick,p_word:v})}).catch(()=>null);
+    if(r&&r.ok){$("addMsg").textContent=`Lisätty: ${v}. Kelpaa huomisesta alkaen.`;$("addIn").value=""}else $("addMsg").textContent=(r&&r.err)||"Yhteysvirhe";
+  };
+}
+$("gearBtn").onclick=e=>{e.stopPropagation();openSettings()};
 $("hideW").onclick=()=>{hideW=!hideW;try{localStorage.setItem("sanapesa:hide",hideW?"1":"0")}catch(e){}if(hideW)$("found").open=false;renderProgress()};
 $("prevD").onclick=()=>{view=addDays(view,-1);renderDay()};
 $("nextD").onclick=()=>{if(view<today){view=addDays(view,1);renderDay()}};
@@ -722,6 +746,7 @@ async function startSb(){
   uid=nick?await nameUuid(nick):"-";
   if(nick)nickNote();else showNick();
   try{await Promise.all([loadSb(),loadTotals()]);buildPlayers()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
+  sbFetch("rpc/custom_word_list",{method:"POST",body:"{}"}).then(list=>{if(!Array.isArray(list))return;lsSet("sanapesa:custom",JSON.stringify(list));if(mergeCustom(list,today)){const oldP=P;P=puzzleFor(today);if(HV===oldP)HV=P;MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);TOTAL=P.list.length;renderProgress()}}).catch(()=>{});
   await syncMine();
   arInit();
   if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]<points()))save();
