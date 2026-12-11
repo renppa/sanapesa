@@ -37,7 +37,8 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .addw{display:flex;gap:8px}.addw input{flex:1;height:42px;border-radius:21px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 16px}
 .mdlg h4{margin:0 0 8px;font-size:15px}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;margin:0 0 14px}.sugg .mut{color:var(--mute);font-size:14px}
-.sw2{background:var(--tile);border-radius:12px;padding:3px 10px;font-size:14px}.sw2 i{font-style:normal;font-size:11px;color:var(--acc);margin-left:5px;font-weight:600}.addmsg{font-size:14px;margin:8px 0 0;min-height:20px}
+.sw2{background:var(--tile);border-radius:12px;padding:3px 6px 3px 10px;font-size:14px;display:inline-flex;align-items:center;gap:5px}.sw2 i{font-style:normal;font-size:11px;color:var(--mute);font-weight:700}.sw2 i.ok{color:#3aa35a}
+.vote{height:22px;padding:0 8px;border-radius:11px;background:var(--acc);color:var(--accInk);font-size:11px;font-weight:700}.vote:disabled{opacity:.5}.addmsg{font-size:14px;margin:8px 0 0;min-height:20px}
 .info{position:absolute;top:12px;right:44px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font-size:13px;font-weight:700;font-style:italic;display:grid;place-items:center;line-height:1}
 .info:hover,.info[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
 .infotip{position:absolute;top:38px;right:10px;z-index:5;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.5;padding:8px 12px;border-radius:8px;white-space:nowrap}
@@ -383,10 +384,12 @@ function applyTheme(v){try{localStorage.setItem("sanapesa:theme",v)}catch(e){}if
 function openSettings(){
   let th="";try{th=localStorage.getItem("sanapesa:theme")||""}catch(e){}
   if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
-  modal(`<h3>Asetukset</h3><div class="thsel">${[["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p><h4>Ehdotetut sanat</h4><div class="sugg" id="sugg"><span class="mut">Ladataan…</span></div>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
+  modal(`<h3>Asetukset</h3><div class="thsel">${[["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Ehdota sanaa</h4><p>Puuttuuko sana? Sana tulee peliin, kun vähintään puolet pelaajista on hyväksynyt sen, ja kelpaa hyväksyntää seuraavasta päivästä.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Ehdota</button></form><p class="addmsg" id="addMsg"></p><h4>Ehdotetut sanat</h4><div class="sugg" id="sugg"><span class="mut">Ladataan…</span></div>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
   document.querySelectorAll(".thsel button").forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);document.querySelectorAll(".thsel button").forEach(x=>x.classList.toggle("on",x===b))});
   $("mClose").onclick=closeModal;
-  const loadSugg=()=>sbFetch("rpc/custom_word_list",{method:"POST",body:"{}"}).then(list=>{if(!$("sugg"))return;if(!Array.isArray(list)||!list.length){$("sugg").innerHTML='<span class="mut">Ei vielä ehdotuksia.</span>';return}$("sugg").innerHTML=list.map(([w,d,n])=>`<span class="sw2${d>=today?" new":""}" title="${esc(n||"")}${d>=today?" · kelpaa huomisesta":""}">${esc(w)}${d>=today?"<i>huomenna</i>":""}</span>`).join("")}).catch(()=>{if($("sugg"))$("sugg").innerHTML='<span class="mut">Lataus epäonnistui.</span>'});
+  const loadSugg=()=>sbFetch("rpc/custom_words2",{method:"POST",body:JSON.stringify({p_name:nick||""})}).then(list=>{if(!$("sugg"))return;if(!Array.isArray(list)||!list.length){$("sugg").innerHTML='<span class="mut">Ei vielä ehdotuksia.</span>';return}
+    $("sugg").innerHTML=list.map(([w,d,n,v,need,mine])=>{const st=d?(d<today?"<i class=\"ok\">käytössä</i>":"<i class=\"ok\">huomenna</i>"):`<i>${v}/${need}</i>`+(mine||!nick?"":`<button type="button" class="vote" data-w="${esc(w)}">Hyväksy</button>`);return `<span class="sw2" title="Ehdotti ${esc(n||"")}">${esc(w)}${st}</span>`}).join("")}).catch(()=>{if($("sugg"))$("sugg").innerHTML='<span class="mut">Lataus epäonnistui.</span>'});
+  if(mode==="sb")$("sugg").onclick=async e=>{const b=e.target.closest("button.vote");if(!b)return;b.disabled=true;const r=await sbFetch("rpc/vote_word",{method:"POST",body:JSON.stringify({p_name:nick,p_word:b.dataset.w})}).catch(()=>null);if(r&&!r.ok)$("addMsg").textContent=r.err;loadSugg()};
   if(mode==="sb")loadSugg();
   if(mode==="sb")$("addForm").onsubmit=async e=>{
     e.preventDefault();const v=$("addIn").value.trim().toLowerCase();if(!v)return;
@@ -394,7 +397,7 @@ function openSettings(){
     if(!/^[a-zäö]{4,40}$/.test(v)){$("addMsg").textContent="Sanassa saa olla vain kirjaimia a–ö, vähintään 4.";return}
     if(DATA.w.includes(v)){$("addMsg").textContent="Sana on jo sanalistalla.";return}
     const r=await sbFetch("rpc/add_word",{method:"POST",body:JSON.stringify({p_name:nick,p_word:v})}).catch(()=>null);
-    if(r&&r.ok){$("addMsg").textContent=`Lisätty: ${v}. Kelpaa huomisesta alkaen.`;$("addIn").value="";loadSugg()}else $("addMsg").textContent=(r&&r.err)||"Yhteysvirhe";
+    if(r&&r.ok){$("addMsg").textContent=`Ehdotettu: ${v}. Muut pelaajat voivat nyt hyväksyä sen.`;$("addIn").value="";loadSugg()}else $("addMsg").textContent=(r&&r.err)||"Yhteysvirhe";
   };
 }
 $("gearBtn").onclick=e=>{e.stopPropagation();openSettings()};
@@ -751,7 +754,7 @@ async function startSb(){
   uid=nick?await nameUuid(nick):"-";
   if(nick)nickNote();else showNick();
   try{await Promise.all([loadSb(),loadTotals()]);buildPlayers()}catch(e){$("lb").innerHTML='<p class="empty">Tulostaulua ei voitu ladata.</p>'}
-  sbFetch("rpc/custom_word_list",{method:"POST",body:"{}"}).then(list=>{if(!Array.isArray(list))return;lsSet("sanapesa:custom",JSON.stringify(list));if(mergeCustom(list,today)){const oldP=P;P=puzzleFor(today);if(HV===oldP)HV=P;MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);TOTAL=P.list.length;renderProgress()}}).catch(()=>{});
+  sbFetch("rpc/custom_words2",{method:"POST",body:JSON.stringify({p_name:nick||""})}).then(list=>{if(!Array.isArray(list))return;lsSet("sanapesa:custom",JSON.stringify(list));if(mergeCustom(list,today)){const oldP=P;P=puzzleFor(today);if(HV===oldP)HV=P;MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);TOTAL=P.list.length;renderProgress()}}).catch(()=>{});
   await syncMine();
   arInit();
   if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]<points()))save();
