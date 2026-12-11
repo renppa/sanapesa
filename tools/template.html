@@ -196,7 +196,11 @@ body.arena .ctrls{margin-top:40px}
 @media(max-width:700px){body.arena .play{grid-template-columns:1fr}body.arena .arenabox{grid-row:auto}body.arena .play>:not(.arenabox){grid-column:1}}
 .arhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-bottom:6px}
 .artime{background:var(--acc);color:var(--accInk);border-radius:10px;padding:1px 10px;font-variant-numeric:tabular-nums}
-.armini{margin-top:10px}.arres{font-size:18px;font-weight:700;color:var(--acc);text-align:center;margin:20px 0}
+.armini{margin-top:10px}
+.arwrap{position:relative}
+.arpz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,16,16,.72);border-radius:12px;text-align:center}
+.arpz b{font-size:28px;color:var(--acc)}.arpz span{color:#f6dccd;font-size:14px}
+.arpause{height:28px;padding:0 12px;border-radius:14px;background:var(--tile);font-size:13px;font-weight:600}.arpause:disabled{opacity:.4}.arres{font-size:18px;font-weight:700;color:var(--acc);text-align:center;margin:20px 0}
 .chatbtn{height:48px;padding:0 20px;border-radius:24px;background:var(--acc);color:var(--accInk);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .chatbtn .badge{background:var(--accInk);color:#fff;border-radius:10px;min-width:20px;height:20px;padding:0 6px;font-size:12px;display:grid;place-items:center}
 .chatpanel{height:380px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
@@ -549,9 +553,11 @@ function arRoute(seed){
 }
 function routePt(R,s){s=Math.max(0,Math.min(R.L,s));let lo=0,hi=R.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(R.cum[m]<s)lo=m;else hi=m}const f=(s-R.cum[lo])/((R.cum[hi]-R.cum[lo])||1);return [R.poly[lo][0]+(R.poly[hi][0]-R.poly[lo][0])*f,R.poly[lo][1]+(R.poly[hi][1]-R.poly[lo][1])*f]}
 function simNew(){return {tick:0,u:[],hpA:AR.BASE,hpB:AR.BASE,cd:0,over:false,nid:0}}
-function spawnTick(t){return Math.max(0,Math.ceil((t-M.start)/AR.TICK))}
+function gameMs(t){let g=t-M.start;for(const [f,to] of (M.pauses||[])){if(t>f)g-=Math.min(t,to)-f}if(M.pausedAt&&t>M.pausedAt)g-=t-M.pausedAt;return g}
+function spawnTick(t){return Math.max(0,Math.ceil(gameMs(t)/AR.TICK))}
 function simStep(S,spawns){
-  for(const sp of spawns)if(sp.k===S.tick)S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,f:false});
+  for(const sp of spawns)if(sp.k===S.tick)S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,pp:sp.side==="a"?0:AR.LEN,f:false});
+  for(const u of S.u)u.pp=u.pos;
   const A=S.u.filter(u=>u.s==="a").sort((x,y)=>y.pos-x.pos||x.id-y.id),B=S.u.filter(u=>u.s==="b").sort((x,y)=>x.pos-y.pos||x.id-y.id);
   S.u.forEach(u=>u.f=false);
   const fa=A[0],fb=B[0];
@@ -567,27 +573,34 @@ function simTo(k){
   if(!arSim||arSim.tick>k||spawns.some(s=>s.k<arSim.tick&&!s.applied&&false))arSim=simNew();
   while(arSim.tick<=k&&!arSim.over)simStep(arSim,spawns);
 }
-function arSvg(R,big){
+function arSvg(R,big,frac){frac=frac||0;
   const me=arMine(),flip=me==="a";
   const sPos=pos=>flip?R.L*(1-pos/AR.LEN):R.L*pos/AR.LEN;
   const baseA=routePt(R,sPos(0)),baseB=routePt(R,sPos(AR.LEN));
   const col=s=>me?(s===me?"#fb5a49":"#5ec8e5"):(s==="a"?"#fb5a49":"#5ec8e5");
   const S=arSim||simNew();
   const bar=(p,n,h,s)=>`<g transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})"><rect x="-38" y="-20" width="76" height="40" rx="8" fill="#4a4241" stroke="${col(s)}" stroke-width="2"/><text y="-4" text-anchor="middle" font-size="11" fill="#f6dccd" font-weight="600">${esc(n)} ${Math.max(0,h)}/10</text><rect x="-28" y="5" width="56" height="6" rx="3" fill="#2e2928"/><rect x="-28" y="5" width="${56*Math.max(0,h)/10}" height="6" rx="3" fill="${h>3?"#7bd88f":"#fb5a49"}"/></g>`;
-  const units=S.u.map(u=>{const p=routePt(R,sPos(u.pos)),r=8+u.max*.7,c=col(u.s),tc=c==="#fb5a49"?"#2a1512":"#062a33";return `<g transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})">${u.f?`<circle r="${(r+5).toFixed(1)}" fill="none" stroke="#ffd23f" stroke-width="2"/>`:""}<circle r="${r.toFixed(1)}" fill="${c}" stroke="#262222" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${tc}">${u.hp}</text></g>`}).join("");
+  const units=S.u.map(u=>{const p=routePt(R,sPos(u.pp+(u.pos-u.pp)*frac)),r=8+u.max*.7,c=col(u.s),tc=c==="#fb5a49"?"#2a1512":"#062a33";return `<g transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})">${u.f?`<circle r="${(r+5).toFixed(1)}" fill="none" stroke="#ffd23f" stroke-width="2"/>`:""}<circle r="${r.toFixed(1)}" fill="${c}" stroke="#262222" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${tc}">${u.hp}</text></g>`}).join("");
   return `<svg viewBox="0 0 360 420" width="100%" role="img" aria-label="Areena"><path d="${R.d}" fill="none" stroke="#3d3635" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="${R.d}" fill="none" stroke="#4a4241" stroke-width="1.5" stroke-dasharray="5 7"/>${bar(baseA,M.a,S.hpA,"a")}${bar(baseB,M.b,S.hpB,"b")}${units}</svg>`;
 }
 let arR=null;
 function arRender(){
   if(!M||M.status!=="active"){$("arenaBox").innerHTML="";$("arMini").hidden=true;$("feed").hidden=false;$("feedEmpty").hidden=$("feed").children.length>0;return}
-  const now=srvNow(),k=Math.max(0,Math.floor((now-M.start)/AR.TICK)),endK=Math.floor((M.end-M.start)/AR.TICK);
+  const now=srvNow(),gm=Math.max(0,gameMs(now)),k=Math.floor(gm/AR.TICK),endK=300000/AR.TICK;
   simTo(Math.min(k,endK));
-  const left=Math.max(0,Math.ceil((M.end-now)/1000)),pre=now<M.start;
-  const head=`<div class="arhead"><span>⚔ ${esc(M.a)} vs ${esc(M.b)}</span><span class="artime">${pre?"Alkaa "+Math.ceil((M.start-now)/1000):Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}</span></div>`;
-  const svg=arSvg(arR,true);
-  if(arMine())$("arenaBox").innerHTML=head+svg;
-  else{$("arMini").hidden=false;$("feed").hidden=true;$("feedEmpty").hidden=true;$("arMini").innerHTML=head+svg}
-  if(arMine()&&!arReported&&(arSim.over||k>=endK)){
+  const frac=M.pausedAt||k>=endK?1:(gm/AR.TICK)-k;
+  const left=Math.max(0,Math.ceil((300000-gm)/1000)),pre=now<M.start,mine=arMine();
+  const pl=mine?2-(mine==="a"?+M.pa||0:+M.pb||0):0;
+  const pbtn=mine&&!pre&&!M.pausedAt?`<button type="button" class="arpause" id="arPause" ${pl<=0?"disabled":""}>⏸ Tauko (${pl})</button>`:"";
+  const head=`<div class="arhead"><span>⚔ ${esc(M.a)} vs ${esc(M.b)}</span>${pbtn}<span class="artime">${pre?"Alkaa "+Math.ceil((M.start-now)/1000):Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}</span></div>`;
+  const pz=M.pausedAt?`<div class="arpz"><b>Tauko</b><span>${esc(M.pausedBy==="a"?M.a:M.b)} pysäytti ottelun</span>${mine?'<button type="button" class="mb p" id="arResume">Jatka</button>':""}</div>`:"";
+  const box=mine?$("arenaBox"):$("arMini");
+  if(!mine){$("arMini").hidden=false;$("feed").hidden=true;$("feedEmpty").hidden=true}
+  if(!box.querySelector(".arwrap")){box.innerHTML='<div class="arh"></div><div class="arwrap"><div class="ars"></div><div class="arp"></div></div>';box._h=box._p=""}
+  if(box._h!==head){box._h=head;box.querySelector(".arh").innerHTML=head}
+  if(box._p!==pz){box._p=pz;box.querySelector(".arp").innerHTML=pz}
+  box.querySelector(".ars").innerHTML=arSvg(arR,true,frac);
+  if(mine&&!M.pausedAt&&!arReported&&(arSim.over||k>=endK)){
     arReported=true;const w=arSim.hpA<=0?"b":arSim.hpB<=0?"a":arSim.hpA>arSim.hpB?"a":arSim.hpB>arSim.hpA?"b":null;
     sbFetch("rpc/arena_finish",{method:"POST",body:JSON.stringify({p_id:M.id,p_name:nick,p_winner:w})}).catch(()=>{});
   }
@@ -603,6 +616,8 @@ function arEnterMatch(m){
   }
   renderBoard();requestAnimationFrame(arLoop);
 }
+function arApplyM(m){M.pauses=m.pauses||[];M.pausedAt=m.pausedAt||null;M.pausedBy=m.pausedBy;M.pa=m.pa;M.pb=m.pb;if(m.end)M.end=+m.end;arSim=null}
+function arPauseToggle(){sbFetch("rpc/arena_pause",{method:"POST",body:JSON.stringify({p_id:M.id,p_name:nick})}).then(r=>{if(r&&r.ok&&r.m)arApplyM(r.m);else if(r&&r.err)say(r.err)}).catch(()=>{})}
 function arExit(){
   document.body.classList.remove("arena");M=null;MS=[];arSim=null;
   HV=P;outer=P.letters.filter(c=>c!==P.center);cur="";renderHive();renderEntry();
@@ -610,6 +625,7 @@ function arExit(){
 }
 function arSubmit(){
   const w=cur;if(!w)return;
+  if(M.pausedAt)return bad("Ottelu on tauolla");
   if(srvNow()<M.start)return bad("Odota alkua");
   if(w.length<4)return bad("Liian lyhyt");
   if(![...w].every(c=>AP.letters.includes(c)))return bad("Vääriä kirjaimia");
@@ -647,6 +663,7 @@ function arEvent(ev,p){
   else if(ev==="start"){arBusy=true;closeModal();if(p.now)srvOff=+p.now-Date.now();MS=[];MS._id=p.id;arEnterMatch(p)}
   else if(ev==="spawn"){if(M&&+p.id===+M.id){MS.push([p.side,+p.hp,+p.t]);const k=spawnTick(+p.t);if(arSim&&k<arSim.tick)arSim=null}}
   else if(ev==="end"){arBusy=false;arEnd(p)}
+  else if(ev==="pause"){if(M&&p.m&&+p.m.id===+M.id){if(p.now)srvOff=+p.now-Date.now();arApplyM(p.m)}}
 }
 async function arEnd(p){
   if(!M||+p.id!==+M.id){renderBoard();return}
@@ -678,7 +695,7 @@ async function arSync(){
     const t0=Date.now(),r=await sbFetch("rpc/arena_state",{method:"POST",body:"{}"}),t1=Date.now();
     if(!r)return;srvOff=+r.now-(t0+t1)/2;const m=r.m;
     arBusy=!!(m&&(m.status==="pending"||m.status==="active"));
-    if(m&&m.status==="active"){if(!M||+M.id!==+m.id){MS=(r.s||[]).map(x=>[x[0],+x[1],+x[2]]);MS._id=m.id;arEnterMatch(m)}else{MS=(r.s||[]).map(x=>[x[0],+x[1],+x[2]]);MS._id=m.id;arSim=null}}
+    if(m&&m.status==="active"){if(!M||+M.id!==+m.id){MS=(r.s||[]).map(x=>[x[0],+x[1],+x[2]]);MS._id=m.id;arEnterMatch(m);arApplyM(m)}else{MS=(r.s||[]).map(x=>[x[0],+x[1],+x[2]]);MS._id=m.id;arApplyM(m)}}
     else if(m&&m.status==="pending")arIncoming({id:m.id,a:m.a,b:m.b,created:m.created});
     else if(M&&M.status==="active"&&(!m||+m.id!==+M.id||m.status!=="active"))arExit();
     renderBoard();
@@ -689,6 +706,7 @@ function arInit(){
   arPoll=setInterval(()=>{if(!wsOk&&!document.hidden)arSync()},8000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)arSync()});
   $("lb").addEventListener("click",e=>{const b=e.target.closest("button.swd");if(!b||b.disabled)return;arChallenge(b.dataset.n)});
+  $("arenaBox").addEventListener("click",e=>{if(e.target.closest("#arPause,#arResume"))arPauseToggle()});
 }
 async function startSb(){
   mode="sb";bonusOn=true;renderProgress();document.querySelector(".leftcol").appendChild($("chat"));$("chat").hidden=false;chatOpen=true;
