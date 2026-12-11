@@ -558,15 +558,19 @@ function simNew(){return {tick:0,u:[],hpA:AR.BASE,hpB:AR.BASE,cd:0,over:false,ni
 function gameMs(t){let g=t-M.start;for(const [f,to] of (M.pauses||[])){if(t>f)g-=Math.min(t,to)-f}if(M.pausedAt&&t>M.pausedAt)g-=t-M.pausedAt;return g}
 function spawnTick(t){return Math.max(0,Math.ceil(gameMs(t)/AR.TICK))}
 function simStep(S,spawns){
-  for(const sp of spawns)if(sp.k===S.tick)S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,pp:sp.side==="a"?0:AR.LEN,f:false});
+  for(const sp of spawns)if(sp.k===S.tick)S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,pp:sp.side==="a"?0:AR.LEN,f:false,e:-1,cd:0});
   for(const u of S.u)u.pp=u.pos;
-  const A=S.u.filter(u=>u.s==="a").sort((x,y)=>y.pos-x.pos||x.id-y.id),B=S.u.filter(u=>u.s==="b").sort((x,y)=>x.pos-y.pos||x.id-y.id);
-  S.u.forEach(u=>u.f=false);
-  const fa=A[0],fb=B[0];
-  if(fa&&fb&&fb.pos-fa.pos<=AR.GAP){fa.f=fb.f=true;S.cd++;if(S.cd>=AR.HITT){S.cd=0;fa.hp--;fb.hp--}}else S.cd=0;
-  A.forEach((u,i)=>{if(u.f)return;let np=u.pos+AR.SPEED;if(i>0)np=Math.min(np,A[i-1].pos-AR.QGAP);if(i===0&&fb)np=Math.min(np,fb.pos-AR.GAP);if(np>u.pos)u.pos=np});
-  B.forEach((u,i)=>{if(u.f)return;let np=u.pos-AR.SPEED;if(i>0)np=Math.max(np,B[i-1].pos+AR.QGAP);if(i===0&&fa)np=Math.max(np,fa.pos+AR.GAP);if(np<u.pos)u.pos=np});
-  S.u=S.u.filter(u=>{if(u.hp<=0)return false;if(u.s==="a"&&u.pos>=AR.LEN){S.hpB--;return false}if(u.s==="b"&&u.pos<=0){S.hpA--;return false}return true});
+  const byId=new Map(S.u.map(u=>[u.id,u]));
+  for(const u of S.u)if(u.s==="a"&&u.e>=0){const o=byId.get(u.e);if(!o)continue;u.cd++;if(u.cd>=AR.HITT){u.cd=0;u.hp--;o.hp--}}
+  S.u=S.u.filter(u=>u.hp>0);
+  const alive=new Set(S.u.map(u=>u.id));
+  for(const u of S.u)if(u.e>=0&&!alive.has(u.e)){u.e=-1;u.cd=0}
+  for(const u of S.u)if(u.e<0)u.pos+=u.s==="a"?AR.SPEED:-AR.SPEED;
+  const fa=S.u.filter(u=>u.s==="a"&&u.e<0).sort((x,y)=>y.pos-x.pos||x.id-y.id);
+  const fb=S.u.filter(u=>u.s==="b"&&u.e<0).sort((x,y)=>x.pos-y.pos||x.id-y.id);
+  for(const a of fa){const b=fb.find(b=>b.e<0&&b.pos-a.pos>=0&&b.pos-a.pos<=AR.GAP);if(b){a.e=b.id;b.e=a.id;a.cd=0;b.cd=0}}
+  for(const u of S.u)u.f=u.e>=0;
+  S.u=S.u.filter(u=>{if(u.s==="a"&&u.pos>=AR.LEN){S.hpB--;return false}if(u.s==="b"&&u.pos<=0){S.hpA--;return false}return true});
   if(S.hpA<=0||S.hpB<=0)S.over=true;
   S.tick++;
 }
