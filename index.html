@@ -198,6 +198,8 @@ body.arena .ctrls{margin-top:40px}
 .artime{background:var(--acc);color:var(--accInk);border-radius:10px;padding:1px 10px;font-variant-numeric:tabular-nums}
 .armini{margin-top:10px}
 .arwrap{position:relative}
+body.arpaused .hive button{color:transparent!important;pointer-events:none}
+body.arpaused .entry span:not(.caret){visibility:hidden}
 .arpz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,16,16,.72);border-radius:12px;text-align:center}
 .arpz b{font-size:28px;color:var(--acc)}.arpz span{color:#f6dccd;font-size:14px}
 .arpause{height:28px;padding:0 12px;border-radius:14px;background:var(--tile);font-size:13px;font-weight:600}.arpause:disabled{opacity:.4}.arres{font-size:18px;font-weight:700;color:var(--acc);text-align:center;margin:20px 0}
@@ -332,7 +334,7 @@ function submit(){
   const after=rankOf();if(after>before)setTimeout(()=>say(`Uusi taso: ${LEVELS[after][0]}`,true),1300);
   cur="";renderEntry();renderProgress();save(w);
 }
-const add=c=>{if(view===today&&cur.length<20){cur+=c;renderEntry()}};
+const add=c=>{if(document.body.classList.contains("arpaused"))return;if(view===today&&cur.length<20){cur+=c;renderEntry()}};
 $("hive").addEventListener("click",e=>{const b=e.target.closest("button");if(b)add(b.dataset.l)});
 $("del").onclick=()=>{cur=cur.slice(0,-1);renderEntry()};
 $("ent").onclick=submit;
@@ -594,6 +596,7 @@ function arRender(){
   const pbtn=mine&&!pre&&!M.pausedAt?`<button type="button" class="arpause" id="arPause" ${pl<=0?"disabled":""}>⏸ Tauko (${pl})</button>`:"";
   const head=`<div class="arhead"><span>⚔ ${esc(M.a)} vs ${esc(M.b)}</span>${pbtn}<span class="artime">${pre?"Alkaa "+Math.ceil((M.start-now)/1000):Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}</span></div>`;
   const pz=M.pausedAt?`<div class="arpz"><b>Tauko</b><span>${esc(M.pausedBy==="a"?M.a:M.b)} pysäytti ottelun</span>${mine?'<button type="button" class="mb p" id="arResume">Jatka</button>':""}</div>`:"";
+  document.body.classList.toggle("arpaused",!!(mine&&M.pausedAt));
   const box=mine?$("arenaBox"):$("arMini");
   if(!mine){$("arMini").hidden=false;$("feed").hidden=true;$("feedEmpty").hidden=true}
   if(!box.querySelector(".arwrap")){box.innerHTML='<div class="arh"></div><div class="arwrap"><div class="ars"></div><div class="arp"></div></div>';box._h=box._p=""}
@@ -619,7 +622,7 @@ function arEnterMatch(m){
 function arApplyM(m){M.pauses=m.pauses||[];M.pausedAt=m.pausedAt||null;M.pausedBy=m.pausedBy;M.pa=m.pa;M.pb=m.pb;if(m.end)M.end=+m.end;arSim=null}
 function arPauseToggle(){sbFetch("rpc/arena_pause",{method:"POST",body:JSON.stringify({p_id:M.id,p_name:nick})}).then(r=>{if(r&&r.ok&&r.m)arApplyM(r.m);else if(r&&r.err)say(r.err)}).catch(()=>{})}
 function arExit(){
-  document.body.classList.remove("arena");M=null;MS=[];arSim=null;
+  document.body.classList.remove("arena","arpaused");M=null;MS=[];arSim=null;
   HV=P;outer=P.letters.filter(c=>c!==P.center);cur="";renderHive();renderEntry();
   arRender();renderBoard();
 }
