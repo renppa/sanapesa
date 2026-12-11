@@ -35,7 +35,9 @@ h1{font-size:clamp(34px,6vw,44px);line-height:1.05;margin:0;font-weight:700;lett
 .gear{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;color:var(--mute);display:grid;place-items:center}.gear:hover{color:var(--acc);background:var(--tile)}
 .thsel{display:flex;gap:6px;margin:0 0 16px}.thsel button{flex:1;height:36px;border-radius:18px;background:var(--tile);font-weight:600;font-size:14px}.thsel button.on{background:var(--acc);color:var(--accInk)}
 .addw{display:flex;gap:8px}.addw input{flex:1;height:42px;border-radius:21px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 16px}
-.mdlg h4{margin:0 0 8px;font-size:15px}.addmsg{font-size:14px;margin:8px 0 0;min-height:20px}
+.mdlg h4{margin:0 0 8px;font-size:15px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;margin:0 0 14px}.sugg .mut{color:var(--mute);font-size:14px}
+.sw2{background:var(--tile);border-radius:12px;padding:3px 10px;font-size:14px}.sw2 i{font-style:normal;font-size:11px;color:var(--acc);margin-left:5px;font-weight:600}.addmsg{font-size:14px;margin:8px 0 0;min-height:20px}
 .info{position:absolute;top:12px;right:44px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);font-size:13px;font-weight:700;font-style:italic;display:grid;place-items:center;line-height:1}
 .info:hover,.info[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
 .infotip{position:absolute;top:38px;right:10px;z-index:5;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.5;padding:8px 12px;border-radius:8px;white-space:nowrap}
@@ -381,16 +383,18 @@ function applyTheme(v){try{localStorage.setItem("sanapesa:theme",v)}catch(e){}if
 function openSettings(){
   let th="";try{th=localStorage.getItem("sanapesa:theme")||""}catch(e){}
   if(th!=="light"&&th!=="dark")th=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
-  modal(`<h3>Asetukset</h3><div class="thsel">${[["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
+  modal(`<h3>Asetukset</h3><div class="thsel">${[["light","Vaalea"],["dark","Tumma"]].map(([v,l])=>`<button type="button" data-th="${v}" class="${th===v?"on":""}">${l}</button>`).join("")}</div>`+(mode==="sb"?`<h4>Lisää sana</h4><p>Puuttuuko sana? Lisätty sana kelpaa kaikille huomisesta alkaen.</p><form class="addw" id="addForm"><input id="addIn" maxlength="40" autocomplete="off" placeholder="esim. kaasuvuoto"><button type="submit" class="mb p">Lisää</button></form><p class="addmsg" id="addMsg"></p><h4>Ehdotetut sanat</h4><div class="sugg" id="sugg"><span class="mut">Ladataan…</span></div>`:"")+`<div class="mbtns"><button type="button" class="mb" id="mClose">Sulje</button></div>`);
   document.querySelectorAll(".thsel button").forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);document.querySelectorAll(".thsel button").forEach(x=>x.classList.toggle("on",x===b))});
   $("mClose").onclick=closeModal;
+  const loadSugg=()=>sbFetch("rpc/custom_word_list",{method:"POST",body:"{}"}).then(list=>{if(!$("sugg"))return;if(!Array.isArray(list)||!list.length){$("sugg").innerHTML='<span class="mut">Ei vielä ehdotuksia.</span>';return}$("sugg").innerHTML=list.map(([w,d,n])=>`<span class="sw2${d>=today?" new":""}" title="${esc(n||"")}${d>=today?" · kelpaa huomisesta":""}">${esc(w)}${d>=today?"<i>huomenna</i>":""}</span>`).join("")}).catch(()=>{if($("sugg"))$("sugg").innerHTML='<span class="mut">Lataus epäonnistui.</span>'});
+  if(mode==="sb")loadSugg();
   if(mode==="sb")$("addForm").onsubmit=async e=>{
     e.preventDefault();const v=$("addIn").value.trim().toLowerCase();if(!v)return;
     if(!nick){$("addMsg").textContent="Aseta ensin nimimerkki tulostaulusta.";return}
     if(!/^[a-zäö]{4,40}$/.test(v)){$("addMsg").textContent="Sanassa saa olla vain kirjaimia a–ö, vähintään 4.";return}
     if(DATA.w.includes(v)){$("addMsg").textContent="Sana on jo sanalistalla.";return}
     const r=await sbFetch("rpc/add_word",{method:"POST",body:JSON.stringify({p_name:nick,p_word:v})}).catch(()=>null);
-    if(r&&r.ok){$("addMsg").textContent=`Lisätty: ${v}. Kelpaa huomisesta alkaen.`;$("addIn").value=""}else $("addMsg").textContent=(r&&r.err)||"Yhteysvirhe";
+    if(r&&r.ok){$("addMsg").textContent=`Lisätty: ${v}. Kelpaa huomisesta alkaen.`;$("addIn").value="";loadSugg()}else $("addMsg").textContent=(r&&r.err)||"Yhteysvirhe";
   };
 }
 $("gearBtn").onclick=e=>{e.stopPropagation();openSettings()};
