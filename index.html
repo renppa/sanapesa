@@ -193,6 +193,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .mdlg h3{margin:0 0 8px;font-size:20px}.mdlg p{margin:0 0 12px;color:var(--mute);font-size:15px}.mdlg p b{color:var(--ink)}
 .mbig{font-size:40px;font-weight:700;color:var(--acc);text-align:center;line-height:1.1}
 .mbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0 14px}.mbar i{display:block;height:100%;width:100%;background:var(--acc);transition:width 1s linear}
+.stakes{display:flex;gap:10px;margin:0 0 14px}.stakes div{flex:1;background:var(--tile);border-radius:12px;padding:8px 12px}.stakes span{display:block;font-size:12px;color:var(--mute)}.stakes b{font-size:16px}.stakes div:first-child b{color:#3aa35a}.stakes div:last-child b{color:var(--acc)}
 .mbtns{display:flex;gap:10px;justify-content:flex-end}
 .mb{height:42px;padding:0 20px;border-radius:21px;background:var(--tile);font-weight:600}.mb.p{background:var(--acc);color:var(--accInk)}
 .arenabox{display:none}
@@ -704,8 +705,8 @@ function countdown(sec,elId,barId,done){let n=sec;const tick=()=>{if(!$(elId))re
 function arChallenge(target){
   if(!nick){showNick();return}
   let hpSel=5;
-  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
-  $("mNo").onclick=closeModal;
+  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
+  $("mNo").onclick=closeModal;loadStakes(target);
   document.querySelectorAll(".hpb").forEach(b=>b.onclick=()=>{hpSel=+b.dataset.h;document.querySelectorAll(".hpb").forEach(x=>x.classList.toggle("on",x===b))});
   $("mYes").onclick=async()=>{
     const r=await sbFetch("rpc/arena_challenge2",{method:"POST",body:JSON.stringify({p_name:nick,p_target:target,p_hp:hpSel})}).catch(()=>null);
@@ -714,12 +715,16 @@ function arChallenge(target){
     countdown(10,"mCd","mBar",()=>{if(!M)setTimeout(()=>{if(!M){modal(`<h3>Ei vastausta</h3><p>${esc(target)} ei hyväksynyt haastetta ajoissa.</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}},1500)});
   };
 }
+function loadStakes(other){
+  const lbl=n=>n?`${n} kirjaimen sanan`:"ei mitään";
+  sbFetch("rpc/arena_stakes",{method:"POST",body:JSON.stringify({p_me:nick,p_other:other})}).then(r=>{const el=$("mStk");if(!el||!r)return;const b=el.querySelectorAll("b");b[0].textContent=lbl(r.win);b[1].textContent=lbl(r.lose)}).catch(()=>{const el=$("mStk");if(el)el.hidden=true});
+}
 function arIncoming(p){
   if(!nick||nameKey(p.b)!==nameKey(nick)||incomingId===p.id)return;
   incomingId=p.id;const secs=Math.max(1,10-Math.floor((srvNow()-(+p.created||srvNow()))/1000));
-  modal(`<h3>⚔ ${esc(p.a)} haastaa sinut!</h3><p>5 minuutin ottelu, tukikohdan kesto <b>${+p.hp===10?10:5} hp</b>. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="mbig" id="mCd">${secs}</div><div class="mbar"><i id="mBar"></i></div><div class="mbtns"><button type="button" class="mb" id="mNo">Hylkää</button><button type="button" class="mb p" id="mYes">Hyväksy</button></div>`);
+  modal(`<h3>⚔ ${esc(p.a)} haastaa sinut!</h3><p>5 minuutin ottelu, tukikohdan kesto <b>${+p.hp===10?10:5} hp</b>. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="mbig" id="mCd">${secs}</div><div class="mbar"><i id="mBar"></i></div><div class="mbtns"><button type="button" class="mb" id="mNo">Hylkää</button><button type="button" class="mb p" id="mYes">Hyväksy</button></div>`);
   const ans=a=>{closeModal();sbFetch("rpc/arena_answer",{method:"POST",body:JSON.stringify({p_id:p.id,p_name:nick,p_accept:a})}).then(r=>{if(r&&!r.ok)say(r.err||"Ei onnistunut")}).catch(()=>{})};
-  $("mNo").onclick=()=>ans(false);$("mYes").onclick=()=>ans(true);
+  $("mNo").onclick=()=>ans(false);$("mYes").onclick=()=>ans(true);loadStakes(p.a);
   countdown(secs,"mCd","mBar",()=>closeModal());
 }
 function arEvent(ev,p){
