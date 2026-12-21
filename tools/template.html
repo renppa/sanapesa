@@ -667,11 +667,12 @@ function arSvg(R,big,frac){frac=frac||0;
     const top=flip?"b":"a",yc=210,half=170,step=half/PWN,x=376,w=14;
     const n=Math.abs(S.bar),sd=S.bar>0?"a":S.bar<0?"b":null,f=n/PWN,up=sd===top,len=n*step;
     const pulse=f>=.6?0.75+0.25*Math.sin(tn/(f>=1?110:200)):1;
-    const fy=up?yc-len:yc,fc=sd?col(sd):"#4a4241";
+    const mix=(c1,c2,t)=>"#"+[0,2,4].map(i=>Math.round(parseInt(c1.substr(i+1,2),16)*(1-t)+parseInt(c2.substr(i+1,2),16)*t).toString(16).padStart(2,"0")).join("");
+    const fy=up?yc-len:yc,fc=!sd?"#4a4241":col(sd)==="#fb5a49"?mix("#ffc9c2","#b3130a",f):mix("#c9eef9","#0a9be0",f);
     const ticks=[...Array(PWN*2+1)].map((_,i)=>`<line x1="${x-3}" x2="${x+w+3}" y1="${(yc-half+i*step).toFixed(1)}" y2="${(yc-half+i*step).toFixed(1)}" stroke="#2e2928" stroke-width="${i===PWN?2.5:1}"/>`).join("");
     const endY=up?yc-half:yc+half,endG=S.ch?`<circle cx="${x+w/2}" cy="${endY}" r="${(22+4*Math.sin(tn/110)).toFixed(1)}" fill="url(#arH${col(S.ch)==="#fb5a49"?"C":"S"}${gid})"/>`:"";
     const capT=col(top),capB=col(top==="a"?"b":"a");
-    pwbar=`<g>${endG}<rect x="${x}" y="${yc-half}" width="${w}" height="${half*2}" rx="7" fill="#3d3635"/>${len?`<rect x="${x}" y="${fy.toFixed(1)}" width="${w}" height="${len.toFixed(1)}" rx="5" fill="${fc}" opacity="${((0.45+0.55*f)*pulse).toFixed(2)}"/>`:""}${ticks}<rect x="${x}" y="${yc-half-6}" width="${w}" height="5" rx="2" fill="${capT}"/><rect x="${x}" y="${yc+half+1}" width="${w}" height="5" rx="2" fill="${capB}"/></g>`;
+    pwbar=`<g>${endG}<rect x="${x}" y="${yc-half}" width="${w}" height="${half*2}" rx="7" fill="#3d3635"/>${len?`<rect x="${x}" y="${fy.toFixed(1)}" width="${w}" height="${len.toFixed(1)}" rx="5" fill="${fc}" opacity="${pulse.toFixed(2)}"/>`:""}</g>`;
   }
   const gr=(id,a,b,c)=>`<radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${a}" stop-opacity=".85"/><stop offset="50%" stop-color="${b}" stop-opacity=".35"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
   const gk=(id,a,b,c)=>`<radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="${a}"/><stop offset="45%" stop-color="${b}"/><stop offset="100%" stop-color="${c}"/></radialGradient>`;
