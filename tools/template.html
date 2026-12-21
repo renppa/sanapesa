@@ -634,7 +634,7 @@ function gameMs(t){let g=t-M.start;for(const [f,to] of (M.pauses||[])){if(t>f)g-
 function spawnTick(t){return Math.max(0,Math.ceil(gameMs(t)/AR.TICK))}
 function simStep(S,spawns){
   for(const sp of spawns)if(sp.k===S.tick){let pw=false;
-    if(M){if(S.ch===sp.side){pw=true;S.bar=0;S.ch=null}else{S.bar=Math.max(-PWN,Math.min(PWN,S.bar+(sp.side==="a"?sp.hp:-sp.hp)));S.ch=S.bar>=PWN?"a":S.bar<=-PWN?"b":null}}
+    if(M&&M.pw!==false){if(S.ch===sp.side){pw=true;S.bar=0;S.ch=null}else{S.bar=Math.max(-PWN,Math.min(PWN,S.bar+(sp.side==="a"?sp.hp:-sp.hp)));S.ch=S.bar>=PWN?"a":S.bar<=-PWN?"b":null}}
     S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,pp:sp.side==="a"?0:AR.LEN,f:false,pw})}
   for(const u of S.u)u.pp=u.pos;
   const A=S.u.filter(u=>u.s==="a").sort((x,y)=>y.pos-x.pos||x.id-y.id),B=S.u.filter(u=>u.s==="b").sort((x,y)=>x.pos-y.pos||x.id-y.id);
@@ -663,7 +663,7 @@ function arSvg(R,big,frac){frac=frac||0;
   const glow=(r,c)=>{const g=c==="#fb5a49"?"C":"S",ph=(tn%1400)/1400,ph2=(ph+.5)%1;return `<circle r="${(r*2*(0.95+0.12*Math.sin(tn/160))).toFixed(1)}" fill="url(#arH${g}${gid})"/>`+[ph,ph2].map(q=>`<circle r="${(r*(1+1.4*q)).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.5" opacity="${(0.9*(1-q)).toFixed(2)}"/>`).join("")};
   const units=S.u.map(u=>{const p=routePt(R,sPos(u.pp+(u.pos-u.pp)*frac)),r=8+u.max*.7,c=col(u.s),tc=c==="#fb5a49"?"#2a1512":"#062a33";return `<g transform="translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})">${u.pw?glow(r,c):""}<circle r="${r.toFixed(1)}" fill="${u.pw?`url(#arK${c==="#fb5a49"?"C":"S"}${gid})`:c}" stroke="${u.pw?"#fff3e6":"#262222"}" stroke-width="${u.pw?1.5:2}"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="${tc}">${u.hp}</text></g>`}).join("");
   let pwbar="",defs="",vw=360;
-  if(M){vw=400;
+  if(M&&M.pw!==false){vw=400;
     const top=flip?"b":"a",yc=210,half=170,step=half/PWN,x=376,w=14;
     const n=Math.abs(S.bar),sd=S.bar>0?"a":S.bar<0?"b":null,f=n/PWN,up=sd===top,len=n*step;
     const pulse=f>=.6?0.75+0.25*Math.sin(tn/(f>=1?110:200)):1;
@@ -676,7 +676,7 @@ function arSvg(R,big,frac){frac=frac||0;
   }
   const gr=(id,a,b,c)=>`<radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${a}" stop-opacity=".85"/><stop offset="50%" stop-color="${b}" stop-opacity=".35"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
   const gk=(id,a,b,c)=>`<radialGradient id="${id}" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="${a}"/><stop offset="45%" stop-color="${b}"/><stop offset="100%" stop-color="${c}"/></radialGradient>`;
-  if(M)defs=`<defs>${gr("arHC"+gid,"#ff9a6a","#fb5a49")}${gr("arHS"+gid,"#9fe6f7","#5ec8e5")}${gk("arKC"+gid,"#ffe2cf","#ff8a6a","#e0402f")}${gk("arKS"+gid,"#e6fbff","#7fd8ef","#2a9cc0")}</defs>`;
+  if(M&&M.pw!==false)defs=`<defs>${gr("arHC"+gid,"#ff9a6a","#fb5a49")}${gr("arHS"+gid,"#9fe6f7","#5ec8e5")}${gk("arKC"+gid,"#ffe2cf","#ff8a6a","#e0402f")}${gk("arKS"+gid,"#e6fbff","#7fd8ef","#2a9cc0")}</defs>`;
   return `<svg viewBox="0 0 ${vw} 420" width="100%" role="img" aria-label="Areena">${defs}${pwbar}<path d="${R.d}" fill="none" stroke="#3d3635" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="${R.d}" fill="none" stroke="#4a4241" stroke-width="1.5" stroke-dasharray="5 7"/>${bar(baseA,M.a,S.hpA,"a")}${bar(baseB,M.b,S.hpB,"b")}${units}</svg>`;
 }
 let arR=null;
@@ -740,11 +740,11 @@ function countdown(sec,elId,barId,done){let n=sec;const tick=()=>{if(!$(elId))re
 function arChallenge(target){
   if(!nick){showNick();return}
   let hpSel=5;
-  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Sanat työntävät palkkia pituutensa verran. Kun palkki on 15 kirjainta omalla puolella, seuraava sotilas tekee perillä numeronsa verran vahinkoa. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
+  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><label class="pwsel"><input type="checkbox" id="pwChk" checked><span><b>Power-palkki</b><small>Sanat työntävät palkkia pituutensa verran. 15 kirjainta omalle puolelle lataa sen, ja seuraava sotilas tekee perillä numeronsa verran vahinkoa.</small></span></label><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
   $("mNo").onclick=closeModal;loadStakes(target);
   document.querySelectorAll(".hpb").forEach(b=>b.onclick=()=>{hpSel=+b.dataset.h;document.querySelectorAll(".hpb").forEach(x=>x.classList.toggle("on",x===b))});
   $("mYes").onclick=async()=>{
-    const r=await sbFetch("rpc/arena_challenge2",{method:"POST",body:JSON.stringify({p_name:nick,p_target:target,p_hp:hpSel})}).catch(()=>null);
+    const r=await sbFetch("rpc/arena_challenge2",{method:"POST",body:JSON.stringify({p_name:nick,p_target:target,p_hp:hpSel,p_power:!$("pwChk")||$("pwChk").checked})}).catch(()=>null);
     if(!r||!r.ok){modal(`<h3>Haaste ei onnistunut</h3><p>${esc((r&&r.err)||"Yhteysvirhe")}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal;return}
     modal(`<h3>Odotetaan vastausta</h3><p>${esc(target)} saa 10 sekuntia aikaa hyväksyä.</p><div class="mbig" id="mCd">10</div><div class="mbar"><i id="mBar"></i></div>`);
     countdown(10,"mCd","mBar",()=>{if(!M)setTimeout(()=>{if(!M){modal(`<h3>Ei vastausta</h3><p>${esc(target)} ei hyväksynyt haastetta ajoissa.</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}},1500)});
@@ -757,7 +757,7 @@ function loadStakes(other){
 function arIncoming(p){
   if(!nick||nameKey(p.b)!==nameKey(nick)||incomingId===p.id)return;
   incomingId=p.id;const secs=Math.max(1,10-Math.floor((srvNow()-(+p.created||srvNow()))/1000));
-  modal(`<h3>⚔ ${esc(p.a)} haastaa sinut!</h3><p>5 minuutin ottelu, tukikohdan kesto <b>${+p.hp===10?10:5} hp</b>. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="mbig" id="mCd">${secs}</div><div class="mbar"><i id="mBar"></i></div><div class="mbtns"><button type="button" class="mb" id="mNo">Hylkää</button><button type="button" class="mb p" id="mYes">Hyväksy</button></div>`);
+  modal(`<h3>⚔ ${esc(p.a)} haastaa sinut!</h3><p>5 minuutin ottelu, tukikohdan kesto <b>${+p.hp===10?10:5} hp</b>, Power-palkki <b>${p.pw===false?"pois":"päällä"}</b>. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="mbig" id="mCd">${secs}</div><div class="mbar"><i id="mBar"></i></div><div class="mbtns"><button type="button" class="mb" id="mNo">Hylkää</button><button type="button" class="mb p" id="mYes">Hyväksy</button></div>`);
   const ans=a=>{closeModal();sbFetch("rpc/arena_answer",{method:"POST",body:JSON.stringify({p_id:p.id,p_name:nick,p_accept:a})}).then(r=>{if(r&&!r.ok)say(r.err||"Ei onnistunut")}).catch(()=>{})};
   $("mNo").onclick=()=>ans(false);$("mYes").onclick=()=>ans(true);loadStakes(p.a);
   countdown(secs,"mCd","mBar",()=>closeModal());
