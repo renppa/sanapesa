@@ -628,13 +628,13 @@ function arRoute(seed){
 }
 function routePt(R,s){s=Math.max(0,Math.min(R.L,s));let lo=0,hi=R.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(R.cum[m]<s)lo=m;else hi=m}const f=(s-R.cum[lo])/((R.cum[hi]-R.cum[lo])||1);return [R.poly[lo][0]+(R.poly[hi][0]-R.poly[lo][0])*f,R.poly[lo][1]+(R.poly[hi][1]-R.poly[lo][1])*f]}
 const baseHp=()=>(M&&+M.hp)||AR.BASE;
-const PWN=3;
+const PWN=15;
 function simNew(){return {tick:0,u:[],hpA:baseHp(),hpB:baseHp(),cd:0,over:false,nid:0,bar:0,ch:null}}
 function gameMs(t){let g=t-M.start;for(const [f,to] of (M.pauses||[])){if(t>f)g-=Math.min(t,to)-f}if(M.pausedAt&&t>M.pausedAt)g-=t-M.pausedAt;return g}
 function spawnTick(t){return Math.max(0,Math.ceil(gameMs(t)/AR.TICK))}
 function simStep(S,spawns){
   for(const sp of spawns)if(sp.k===S.tick){let pw=false;
-    if(M){if(S.ch===sp.side){pw=true;S.bar=0;S.ch=null}else{S.bar=Math.max(-PWN,Math.min(PWN,S.bar+(sp.side==="a"?1:-1)));S.ch=S.bar>=PWN?"a":S.bar<=-PWN?"b":null}}
+    if(M){if(S.ch===sp.side){pw=true;S.bar=0;S.ch=null}else{S.bar=Math.max(-PWN,Math.min(PWN,S.bar+(sp.side==="a"?sp.hp:-sp.hp)));S.ch=S.bar>=PWN?"a":S.bar<=-PWN?"b":null}}
     S.u.push({id:S.nid++,s:sp.side,hp:sp.hp,max:sp.hp,pos:sp.side==="a"?0:AR.LEN,pp:sp.side==="a"?0:AR.LEN,f:false,pw})}
   for(const u of S.u)u.pp=u.pos;
   const A=S.u.filter(u=>u.s==="a").sort((x,y)=>y.pos-x.pos||x.id-y.id),B=S.u.filter(u=>u.s==="b").sort((x,y)=>x.pos-y.pos||x.id-y.id);
@@ -740,7 +740,7 @@ function countdown(sec,elId,barId,done){let n=sec;const tick=()=>{if(!$(elId))re
 function arChallenge(target){
   if(!nick){showNick();return}
   let hpSel=5;
-  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Kolme sanaa putkeen lataa palkin, ja seuraava sotilas tekee perillä numeronsa verran vahinkoa. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
+  modal(`<h3>⚔ Haasta ${esc(target)}</h3><p>Ottelu kestää 5 minuuttia. Jokainen sana lähettää sotilaan, jonka voima on sanan pituus. Sanat työntävät palkkia pituutensa verran. Kun palkki on 15 kirjainta omalla puolella, seuraava sotilas tekee perillä numeronsa verran vahinkoa. Häviäjä antaa voittajalle mahdollisimman pitkän päivän sanan, jota voittajalla ei ole.</p><div class="stakes" id="mStk"><div><span>Voitolla saat</span><b>…</b></div><div><span>Tappiolla menetät</span><b>…</b></div></div><div class="hpsel"><span>Tukikohdan kesto</span><button type="button" class="hpb on" data-h="5">5 hp</button><button type="button" class="hpb" data-h="10">10 hp</button></div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Haasta</button></div>`);
   $("mNo").onclick=closeModal;loadStakes(target);
   document.querySelectorAll(".hpb").forEach(b=>b.onclick=()=>{hpSel=+b.dataset.h;document.querySelectorAll(".hpb").forEach(x=>x.classList.toggle("on",x===b))});
   $("mYes").onclick=async()=>{
