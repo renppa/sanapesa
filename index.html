@@ -84,7 +84,7 @@ body.past .hidebtn{display:none}
 .layout{display:grid;gap:24px}
 .game{order:-1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,2vw,22px)}
-@media(min-width:1100px){.layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(260px,320px);gap:clamp(32px,4vw,72px);align-items:start}.game{order:0;width:100%;max-width:720px;justify-self:center}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+@media(min-width:1100px){.layout{grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(clamp(300px,28vw,400px),440px);gap:clamp(32px,4vw,72px);align-items:start}.game{order:0;width:100%;max-width:720px;justify-self:center}.live{order:1}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 </style>
   <main class="game">
   <div class="daynav"><button type="button" id="prevD" aria-label="Edellinen päivä">‹</button><span id="dlabel"></span><button type="button" id="nextD" aria-label="Seuraava päivä">›</button></div>
@@ -169,6 +169,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .feed{list-style:none;margin:12px 0 0;padding:0}
 .feed li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .feed li.new{animation:pop .4s}
+.feed li>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fb{display:inline-flex;gap:3px;flex:none;align-self:center}.fb i{width:18px;height:18px;border-radius:4px;font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;line-height:1;background:light-dark(#e7dbd3,#4a4241);color:light-dark(#b9aaa1,#7d6f6b)}.fb i.on{background:light-dark(#2a1512,#f6dccd);color:light-dark(#fb5a49,#d8402f)}
 .feed li time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
 .feed li.pg{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px;padding-inline:10px;font-weight:600}
