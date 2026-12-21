@@ -90,7 +90,7 @@ body.past .hidebtn{display:none}
   <div class="daynav"><button type="button" id="prevD" aria-label="Edellinen päivä">‹</button><span id="dlabel"></span><button type="button" id="nextD" aria-label="Seuraava päivä">›</button></div>
   <div class="rank"><span id="pct">0%</span><b id="rname">Aloittelija</b></div>
   <div class="prog"><div class="track" id="track"></div><div class="next" id="next"><i aria-hidden="true">↑</i><span id="toNext"></span></div></div>
-  <details class="found" id="found"><summary><span id="fsum"></span></summary><div class="sortbar" id="sortbar"><button type="button" data-s="classic">Classic</button><button type="button" data-s="az">A–Z</button></div><p class="flist" id="flist"></p><button type="button" class="hidebtn" id="hideW">Onko sulla joku homma kesken?</button></details>
+  <details class="found" id="found"><summary><span id="fsum"></span></summary><div class="sortbar" id="sortbar"><button type="button" data-s="classic">Classic</button><button type="button" data-s="az">A–Z</button><button type="button" data-s="len">Pituus</button></div><p class="flist" id="flist"></p><button type="button" class="hidebtn" id="hideW">Onko sulla joku homma kesken?</button></details>
 
 <style>
 .play{display:grid;justify-items:center;padding:clamp(100px,25vh,280px) 0 8px}
@@ -275,7 +275,7 @@ function puzzleFor(dateStr){
   return {letters,center,words:new Set(words),list:words,pang:new Set(pang)};
 }
 let bonusOn=false,bonus=new Set(),taken=new Set();
-let sortMode="classic";try{sortMode=localStorage.getItem("sanapesa:sort")==="az"?"az":"classic"}catch(e){}
+let sortMode="classic";try{{const v=localStorage.getItem("sanapesa:sort");sortMode=v==="az"||v==="len"?v:"classic"}}catch(e){}
 let hideW=false;try{hideW=localStorage.getItem("sanapesa:hide")==="1"}catch(e){}
 const score=(w,P)=>(w.length===4?1:w.length)+(P.pang.has(w)&&(!bonusOn||bonus.has(w))?7:0);
 const kts=w=>`<a class="kts" href="https://www.kielitoimistonsanakirja.fi/#/${esc(w)}" target="_blank" rel="noopener">${esc(w)}</a>`;
@@ -318,7 +318,7 @@ function renderProgress(){
   if(ri<49){const need=lvlTh(ri+1)-found.length;$("toNext").textContent=need;$("next").style.visibility="visible";$("next").title=`${need} ${need===1?"sana":"sanaa"} tasoon ${LEVELS[ri+1][0]}`}
   else $("next").style.visibility="hidden";
   const rest=found.filter(w=>!P.pang.has(w));
-  if(sortMode==="az")rest.sort((a,b)=>a.localeCompare(b,"fi"));
+  if(sortMode==="az")rest.sort((a,b)=>a.localeCompare(b,"fi"));else if(sortMode==="len")rest.sort((a,b)=>b.length-a.length||a.localeCompare(b,"fi"));
   const ordered=[...found.filter(w=>P.pang.has(w)),...rest];
   document.querySelectorAll("#sortbar button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===sortMode));
   const html=ordered.map(w=>P.pang.has(w)?`<b>${esc(w)}</b>`:esc(w)).join(", ");
