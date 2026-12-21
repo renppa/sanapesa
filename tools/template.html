@@ -378,9 +378,9 @@ function renderDay(){
   const at=(x,y)=>`left:calc(var(--g)*${x});top:calc(var(--g)*${y})`;
   $("hive").innerHTML=`<button class="mid" tabindex="-1" style="${at(1.197,.939)}">${Q.center}</button>`+Q.letters.filter(c=>c!==Q.center).map((c,i)=>`<button tabindex="-1" style="${at(pos[i][0],pos[i][1])}">${c}</button>`).join("");
   const draw=()=>{
-    const pw=Q.list.filter(w=>Q.pang.has(w));
+    const pw=Q.list.filter(w=>Q.pang.has(w)&&mine.has(w));
     const words=[...pw,...[...mine].filter(w=>!Q.pang.has(w)).sort((a,b)=>a.localeCompare(b,"fi"))];
-    const mk=f=>words.map(w=>{const s=Q.pang.has(w)?`<b>${f(w)}</b>`:f(w);return Q.pang.has(w)&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
+    const mk=f=>words.map(w=>{const s=Q.pang.has(w)?`<b>${f(w)}</b>`:f(w);return s}).join(", ")||`<span class="miss">Et löytänyt sanoja tänä päivänä.</span>`;
     $("fsum").innerHTML=`<span class="fw">${mk(esc)}</span>`;$("flist").innerHTML=mk(kts);$("found").open=true;
   };
   draw();
