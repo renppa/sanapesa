@@ -169,6 +169,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .feed{list-style:none;margin:12px 0 0;padding:0}
 .feed li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .feed li.new{animation:pop .4s}
+.fb{display:inline-flex;gap:3px;flex:none;align-self:center}.fb i{width:18px;height:18px;border-radius:4px;font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;line-height:1;background:light-dark(#e7dbd3,#4a4241);color:light-dark(#b9aaa1,#7d6f6b)}.fb i.on{background:light-dark(#2a1512,#f6dccd);color:light-dark(#fb5a49,#d8402f)}
 .feed li time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
 .feed li.pg{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px;padding-inline:10px;font-weight:600}
 .livedot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:2px;animation:pulse 1.6s infinite}
@@ -469,15 +470,19 @@ document.addEventListener("click",()=>{if(!$("lbTip").hidden){$("lbTip").hidden=
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$("lbInfo").hidden=tab!=="all";$("lbTip").hidden=true;if(mode==="sb"&&tab==="all")loadTotals().catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
 async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
 let seenFeed=new Set(),lastFeed="";
+let fbP=[],fbB={};
+function fbHtml(eid){const b=fbB[eid];if(!b||b.length!==fbP.length)return "";
+  const ini=fbP.map(n=>[...n][0].toUpperCase()),dup=x=>ini.filter(y=>y===x).length>1;
+  return `<span class="fb">${fbP.map((n,i)=>`<i class="${b[i]==="1"?"on":""}" title="${esc(n)}">${esc(dup(ini[i])?[...n].slice(0,2).join(""):ini[i])}</i>`).join("")}</span>`}
 async function renderFeed(){
-  const ev=mode==="sb"?sbEvents.map(e=>({id:e[1],nick:e[2],l:+e[3],g:!!e[4],t:+e[5]})):[];
+  const ev=mode==="sb"?sbEvents.map(e=>({eid:e[0],id:e[1],nick:e[2],l:+e[3],g:!!e[4],t:+e[5]})):[];
   if(mode!=="sb")for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
   ev.sort((a,b)=>b.t-a.t);const top=ev.slice(0,20);
   $("feedEmpty").hidden=top.length>0;
   const names=await getNames([...new Set(top.map(e=>e.id))]);
   const nm=e=>e.nick||(names[e.id]&&names[e.id].name)||"Pelaaja";
   const first=!seenFeed.size;
-  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span></li>`}).join("");
+  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span>${e.eid?fbHtml(e.eid):""}</li>`}).join("");
   if(html!==lastFeed){$("feed").innerHTML=html;lastFeed=html}
 }
 async function renderLongest(){
@@ -545,6 +550,7 @@ async function loadSb(){
   sbSince=res.t;
   for(const r of res.s||[])sbToday[r[0]]=r;
   if(res.l)sbLong=res.l;
+  if(res.f){fbP=res.f.p||[];fbB={};for(const [id,b] of res.f.b||[])fbB[id]=b}
   for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
   if(sbEv===null)sbEv=0;
   if(sbEvents.length>20)sbEvents=sbEvents.slice(-20);
