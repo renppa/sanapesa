@@ -214,7 +214,7 @@ body.arena .ctrls{margin-top:40px}
 body.arpaused .hive button{color:transparent!important;pointer-events:none}
 body.arpaused .entry span:not(.caret){visibility:hidden}
 .arpz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(20,16,16,.72);border-radius:12px;text-align:center}
-.arpz b{font-size:28px;color:var(--acc)}.arpz span{color:#f6dccd;font-size:14px}
+.arpz b{font-size:28px;color:var(--acc)}.arpz span{color:#f6dccd;font-size:14px;max-width:85%}.arrdy{display:flex;gap:28px}.arrdy>span{display:flex;flex-direction:column;align-items:center;font-weight:600}.arrdy em{font-style:normal;font-weight:400;font-size:13px;color:#a8938a}.arrdy em.ok{color:#7bd88f}
 .arpause{height:28px;padding:0 12px;border-radius:14px;background:var(--tile);font-size:13px;font-weight:600}.arpause:disabled{opacity:.4}.arres{font-size:18px;font-weight:700;color:var(--acc);text-align:center;margin:20px 0}
 .chatbtn{height:48px;padding:0 20px;border-radius:24px;background:var(--acc);color:var(--accInk);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .chatbtn .badge{background:var(--accInk);color:#fff;border-radius:10px;min-width:20px;height:20px;padding:0 6px;font-size:12px;display:grid;place-items:center}
@@ -668,7 +668,9 @@ function arRender(){
   const pl=mine?2-(mine==="a"?+M.pa||0:+M.pb||0):0;
   const pbtn=mine&&!pre&&!M.pausedAt?`<button type="button" class="arpause" id="arPause" ${pl<=0?"disabled":""}>⏸ Tauko (${pl})</button>`:"";
   const head=`<div class="arhead"><span>⚔ ${esc(M.a)} vs ${esc(M.b)}</span>${pbtn}<span class="artime">${pre?"Alkaa "+Math.ceil((M.start-now)/1000):Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}</span></div>`;
-  const pz=M.pausedAt?`<div class="arpz"><b>Tauko</b><span>${esc(M.pausedBy==="a"?M.a:M.b)} pysäytti ottelun</span>${mine?'<button type="button" class="mb p" id="arResume">Jatka</button>':""}</div>`:"";
+  const rd=x=>x?'<em class="ok">✓ valmis</em>':'<em>odottaa</em>';
+  const meReady=mine&&(mine==="a"?M.ra:M.rb);
+  const pz=M.pausedAt?`<div class="arpz"><b>Tauko</b><span>${esc(M.pausedBy==="a"?M.a:M.b)} pysäytti ottelun. Peli jatkuu, kun molemmat ovat valmiita.</span><div class="arrdy"><span>${esc(M.a)} ${rd(M.ra)}</span><span>${esc(M.b)} ${rd(M.rb)}</span></div>${mine?(meReady?'<span>Odotetaan vastustajaa…</span>':'<button type="button" class="mb p" id="arResume">Valmis jatkamaan</button>'):""}</div>`:"";
   document.body.classList.toggle("arpaused",!!(mine&&M.pausedAt));
   const box=mine?$("arenaBox"):$("arMini");
   if(!mine){$("arMini").hidden=false;$("feed").hidden=true;$("feedEmpty").hidden=true}
@@ -692,7 +694,7 @@ function arEnterMatch(m){
   }
   renderBoard();requestAnimationFrame(arLoop);
 }
-function arApplyM(m){M.pauses=m.pauses||[];M.pausedAt=m.pausedAt||null;M.pausedBy=m.pausedBy;M.pa=m.pa;M.pb=m.pb;if(m.end)M.end=+m.end;arSim=null}
+function arApplyM(m){M.pauses=m.pauses||[];M.pausedAt=m.pausedAt||null;M.pausedBy=m.pausedBy;M.pa=m.pa;M.pb=m.pb;M.ra=!!m.ra;M.rb=!!m.rb;if(m.end)M.end=+m.end;arSim=null}
 function arPauseToggle(){sbFetch("rpc/arena_pause",{method:"POST",body:JSON.stringify({p_id:M.id,p_name:nick})}).then(r=>{if(r&&r.ok&&r.m)arApplyM(r.m);else if(r&&r.err)say(r.err)}).catch(()=>{})}
 function arExit(){
   document.body.classList.remove("arena","arpaused");M=null;MS=[];arSim=null;
