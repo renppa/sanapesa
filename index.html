@@ -377,9 +377,14 @@ function renderDay(){
   const pos=[[.667,0],[1.727,0],[.136,.939],[2.258,.939],[.667,1.879],[1.727,1.879]];
   const at=(x,y)=>`left:calc(var(--g)*${x});top:calc(var(--g)*${y})`;
   $("hive").innerHTML=`<button class="mid" tabindex="-1" style="${at(1.197,.939)}">${Q.center}</button>`+Q.letters.filter(c=>c!==Q.center).map((c,i)=>`<button tabindex="-1" style="${at(pos[i][0],pos[i][1])}">${c}</button>`).join("");
-  const words=[...Q.list.filter(w=>Q.pang.has(w)),...Q.list.filter(w=>!Q.pang.has(w)).sort((a,b)=>a.localeCompare(b,"fi"))];
-  const mk=f=>words.map(w=>{const s=Q.pang.has(w)?`<b>${f(w)}</b>`:f(w);return mine.size&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
-  $("fsum").innerHTML=`<span class="fw">${mk(esc)}</span>`;$("flist").innerHTML=mk(kts);$("found").open=true;
+  const draw=()=>{
+    const pw=Q.list.filter(w=>Q.pang.has(w));
+    const words=[...pw,...[...mine].filter(w=>!Q.pang.has(w)).sort((a,b)=>a.localeCompare(b,"fi"))];
+    const mk=f=>words.map(w=>{const s=Q.pang.has(w)?`<b>${f(w)}</b>`:f(w);return Q.pang.has(w)&&!mine.has(w)?`<span class="miss">${s}</span>`:s}).join(", ");
+    $("fsum").innerHTML=`<span class="fw">${mk(esc)}</span>`;$("flist").innerHTML=mk(kts);$("found").open=true;
+  };
+  draw();
+  if(mode==="sb"&&nick){const v0=view;sbFetch("rpc/my_words",{method:"POST",body:JSON.stringify({p_name:nick,p_day:v0})}).then(r=>{if(view!==v0||!r||!Array.isArray(r.w))return;mine=new Set(r.w);try{localStorage.setItem("sanapesa:"+v0,JSON.stringify(r.w))}catch(e){}draw()}).catch(()=>{})}
 }
 $("sortbar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sortMode=b.dataset.s;try{localStorage.setItem("sanapesa:sort",sortMode)}catch(_){}renderProgress()});
 function applyTheme(v){try{localStorage.setItem("sanapesa:theme",v)}catch(e){}if(v==="light"||v==="dark")document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme}
