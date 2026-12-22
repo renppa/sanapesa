@@ -170,6 +170,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .feed li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .feed li.new{animation:pop .4s}
 .feed li>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fwd{font-style:normal;font-weight:700;color:var(--acc)}.peek{cursor:pointer;user-select:none;-webkit-user-select:none}.peek .wv,.peek.on .nv{display:none}.peek.on .wv{display:inline}
 .fb{display:inline-flex;gap:3px;flex:none;align-self:center}.fb i{width:18px;height:18px;border-radius:4px;font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;line-height:1;background:light-dark(#e7dbd3,#4a4241);color:light-dark(#b9aaa1,#7d6f6b)}.fb i.on{background:light-dark(#2a1512,#f6dccd);color:light-dark(#fb5a49,#d8402f)}
 .feed li time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
 .feed li.pg{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px;padding-inline:10px;font-weight:600}
@@ -501,10 +502,12 @@ document.addEventListener("click",()=>{if(!$("lbTip").hidden){$("lbTip").hidden=
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$("lbInfo").hidden=tab!=="all";$("lbTip").hidden=true;if(mode==="sb"&&tab==="all")loadTotals().catch(()=>{});document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderBoard()});
 async function getNames(ids){try{if(user&&mode==="db")return await user.profiles(ids)||{}}catch(e){}return {}}
 let seenFeed=new Set(),lastFeed="";
-let fbP=[],fbB={};
+let fbP=[],fbB={},fbW={},fbO={};
 function fbHtml(eid){const b=fbB[eid];if(!b||b.length!==fbP.length)return "";
   const ini=fbP.map(n=>[...n][0].toUpperCase()),dup=x=>ini.filter(y=>y===x).length>1;
   return `<span class="fb">${fbP.map((n,i)=>`<i class="${b[i]==="1"?"on":""}" title="${esc(n)}">${esc(dup(ini[i])?[...n].slice(0,2).join(""):ini[i])}</i>`).join("")}</span>`}
+(()=>{const f=document.getElementById("feed");if(!f)return;const on=e=>{const s=e.target.closest(".peek");if(s){s.classList.add("on");e.preventDefault()}};const off=()=>f.querySelectorAll(".peek.on").forEach(x=>x.classList.remove("on"));
+  f.addEventListener("pointerdown",on);["pointerup","pointercancel","pointerleave"].forEach(t=>f.addEventListener(t,off));document.addEventListener("pointerup",off);f.addEventListener("contextmenu",e=>{if(e.target.closest(".peek"))e.preventDefault()})})();
 async function renderFeed(){
   const ev=mode==="sb"?sbEvents.map(e=>({eid:e[0],id:e[1],nick:e[2],l:+e[3],g:!!e[4],t:+e[5]})):[];
   if(mode!=="sb")for(const x of players){if(x.d!==today)continue;for(const e of (x.ev||[])){if(e&&+e.t>0&&+e.l>=4)ev.push({id:x.id,nick:x.nick,l:+e.l,g:!!e.g,t:+e.t})}}
@@ -513,7 +516,7 @@ async function renderFeed(){
   const names=await getNames([...new Set(top.map(e=>e.id))]);
   const nm=e=>e.nick||(names[e.id]&&names[e.id].name)||"Pelaaja";
   const first=!seenFeed.size;
-  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}"><span><b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta</span>${e.eid?fbHtml(e.eid):""}</li>`}).join("");
+  const html=top.map(e=>{const k=e.id+":"+e.t,nw=!first&&!seenFeed.has(k);seenFeed.add(k);return `<li class="${e.g?"pg":""}${nw?" new":""}">${(()=>{const aw=e.eid&&fbW[e.eid],ow=e.eid&&fbO[e.eid],wv=w=>`<b>${esc(nm(e))}</b> löysi <i class="fwd">${esc(w)}</i> (${e.l})`,nv=`<b>${esc(nm(e))}</b> löysi ${e.g?"päivän sanan":"sanan"}, ${e.l} kirjainta`;return aw?`<span>${wv(aw)}</span>`:ow?`<span class="peek" title="Pidä painettuna nähdäksesi sanan"><span class="nv">${nv}</span><span class="wv">${wv(ow)}</span></span>`:`<span>${nv}</span>`})()}${e.eid?fbHtml(e.eid):""}</li>`}).join("");
   if(html!==lastFeed){$("feed").innerHTML=html;lastFeed=html}
 }
 async function renderLongest(){
@@ -576,12 +579,12 @@ function buildPlayers(){
   players=Object.values(by);renderBoard();
 }
 async function loadSb(){
-  const res=await sbFetch("rpc/sync2",{method:"POST",body:JSON.stringify({p_day:today,p_since:sbSince,p_ev:sbEv,p_chat:chatLast})});
+  const res=await sbFetch("rpc/sync2",{method:"POST",body:JSON.stringify(nick?{p_day:today,p_since:sbSince,p_ev:sbEv,p_chat:chatLast,p_name:nick}:{p_day:today,p_since:sbSince,p_ev:sbEv,p_chat:chatLast})});
   if(!res)return false;
   sbSince=res.t;
   for(const r of res.s||[])sbToday[r[0]]=r;
   if(res.l)sbLong=res.l;
-  if(res.f){fbP=res.f.p||[];fbB={};for(const [id,b] of res.f.b||[])fbB[id]=b}
+  if(res.f){fbP=res.f.p||[];fbB={};fbW={};fbO={};for(const [id,b,aw,ow] of res.f.b||[]){fbB[id]=b;if(aw)fbW[id]=aw;if(ow)fbO[id]=ow}}
   for(const e of res.e||[]){sbEvents.push(e);if(sbEv===null||e[0]>sbEv)sbEv=e[0]}
   if(sbEv===null)sbEv=0;
   if(sbEvents.length>20)sbEvents=sbEvents.slice(-20);
