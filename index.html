@@ -221,7 +221,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 body.arpaused .jwrap{min-height:330px}
 .jpl{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .jav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
-.jst{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;background:var(--tile);color:var(--mute)}.jst.ok{background:#dff3e4;color:#1e6b35}
+.jst{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;background:var(--tile);color:var(--mute)}.jst.ok{background:#dff3e4;color:#1e6b35}.jst.no{background:#f6dcd8;color:#9a2a1c}
 .jprize{background:var(--tile);border-radius:12px;padding:8px 12px;font-size:13px;margin:12px 0 4px}.jprize b{color:var(--acc)}
 .mdlg .mbtns.jc{justify-content:center!important;margin-top:24px!important}
 .jest{font-size:12px;color:var(--mute);margin:-4px 0 10px}
@@ -859,7 +859,7 @@ function jCreate(){
   if(!nick){showNick();return}
   if(J&&(J.status==="pending"||J.status==="active"))return say("Sanajahti on jo käynnissä");
   let g=60;const est={60:"noin 10–12 sanaa",80:"noin 13–16 sanaa",100:"noin 17–20 sanaa"};
-  modal(`<h3>Aloita Sanajahti</h3><p>Kutsu lähtee kaikille pelaajille. Kisa alkaa, kun kaikki ovat hyväksyneet. Kaikki pelaavat samalla uudella kirjainringillä, ja jokaisen sanan kirjaimet vievät palkkia eteenpäin.</p><div class="hpsel"><span>Maali</span><button type="button" class="hpb jg on" data-g="60">60</button><button type="button" class="hpb jg" data-g="80">80</button><button type="button" class="hpb jg" data-g="100">100</button></div><p class="jest" id="jEst">kirjainta · ${est[60]} · aikaa ${jLimit(60)} min</p><div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbtns jc"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Lähetä kutsu</button></div>`);
+  modal(`<h3>Aloita Sanajahti</h3><p>Kutsu lähtee kaikille pelaajille. Kisa alkaa, kun kaikki ovat vastanneet, ja mukaan tarvitaan vähintään 3 pelaajaa. Kaikki pelaavat samalla uudella kirjainringillä, ja jokaisen sanan kirjaimet vievät palkkia eteenpäin.</p><div class="hpsel"><span>Maali</span><button type="button" class="hpb jg on" data-g="60">60</button><button type="button" class="hpb jg" data-g="80">80</button><button type="button" class="hpb jg" data-g="100">100</button></div><p class="jest" id="jEst">kirjainta · ${est[60]} · aikaa ${jLimit(60)} min</p><div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbtns jc"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Lähetä kutsu</button></div>`);
   document.querySelectorAll(".jg").forEach(b=>b.onclick=()=>{g=+b.dataset.g;document.querySelectorAll(".jg").forEach(x=>x.classList.toggle("on",x===b));$("jEst").textContent=`kirjainta · ${est[g]} · aikaa ${jLimit(g)} min`});
   $("mNo").onclick=closeModal;
   $("mYes").onclick=async()=>{
@@ -873,12 +873,12 @@ function jInviteModal(){
   if(!J||J.status!=="pending")return;const me=jMe();if(!me)return;
   jInvId=J.id;
   const left=Math.max(1,60-Math.floor((srvNow()-(+J.created||srvNow()))/1000));
-  const rows=(J.players||[]).map(p=>{const c=jCol(p[0]);return `<div class="jpl"><span class="jav" style="background:${c[0]};color:${c[2]}">${esc([...p[0]][0].toUpperCase())}</span>${esc(p[0])}<span class="jst ${p[1]?"ok":""}">${p[1]?"✓ mukana":"odottaa…"}</span></div>`}).join("");
-  const btns=me[1]?`<p class="jest">Odotetaan muita pelaajia…</p><div class="mbtns"><button type="button" class="mb" id="mNo">Peru kisa</button></div>`:`<div class="mbtns"><button type="button" class="mb" id="mNo">Ei nyt</button><button type="button" class="mb p" id="mYes">Olen mukana</button></div>`;
-  modal(`<h3>Sanajahti</h3><p>${esc(J.creator)} kutsuu Sanajahtiin. Maali <b>${+J.goal} kirjainta</b>, aikaa ${jLimit(+J.goal)} minuuttia. Kisa alkaa, kun kaikki ovat mukana.</p>${rows}<div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbig" id="mCd">${left}</div><div class="mbar"><i id="mBar"></i></div>${btns}`);
+  const rows=(J.players||[]).map(p=>{const c=jCol(p[0]);return `<div class="jpl"><span class="jav" style="background:${c[0]};color:${c[2]}">${esc([...p[0]][0].toUpperCase())}</span>${esc(p[0])}<span class="jst ${p[1]?"ok":p[4]?"no":""}">${p[1]?"✓ mukana":p[4]?"✕ ei mukana":"odottaa…"}</span></div>`}).join("");
+  const btns=me[4]?`<p class="jest">Et lähde mukaan tähän kisaan.</p>`:me[1]?`<p class="jest">Odotetaan muita pelaajia…</p><div class="mbtns"><button type="button" class="mb" id="mNo">Peru kisa</button></div>`:`<div class="mbtns"><button type="button" class="mb" id="mNo">Ei nyt</button><button type="button" class="mb p" id="mYes">Olen mukana</button></div>`;
+  modal(`<h3>Sanajahti</h3><p>${esc(J.creator)} kutsuu Sanajahtiin. Maali <b>${+J.goal} kirjainta</b>, aikaa ${jLimit(+J.goal)} minuuttia. Kisa alkaa, kun kaikki ovat vastanneet. Mukaan tarvitaan vähintään 3 pelaajaa.</p>${rows}<div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbig" id="mCd">${left}</div><div class="mbar"><i id="mBar"></i></div>${btns}`);
   const ans=a=>{sbFetch("rpc/jahti_answer",{method:"POST",body:JSON.stringify({p_id:J.id,p_name:nick,p_accept:a})}).then(r=>{if(r&&!r.ok)say(r.err||"Ei onnistunut")}).catch(()=>{});if(!a){closeModal()}};
-  $("mNo").onclick=()=>ans(false);if($("mYes"))$("mYes").onclick=()=>{me[1]=true;ans(true);jInviteModal()};
-  countdown(left,"mCd","mBar",()=>closeModal());
+  if($("mNo"))$("mNo").onclick=()=>ans(false);if($("mYes"))$("mYes").onclick=()=>{me[1]=true;ans(true);jInviteModal()};
+  countdown(left,"mCd","mBar",()=>{closeModal();setTimeout(jSync,2500)});
 }
 function jEnter(j){
   J={...j,status:"active"};jEndSent=false;
@@ -957,8 +957,8 @@ async function jEnd(p){
 }
 function jEvent(ev,p){
   if(ev==="jinvite"){if(p.now)srvOff=+p.now-Date.now();J=p.j;JW=[];renderBoard();jInviteModal()}
-  else if(ev==="jupd"){if(p.now)srvOff=+p.now-Date.now();if(J&&J.status==="pending"&&+p.j.id===+J.id){J=p.j;if(jInvId===J.id&&!$("modal").hidden)jInviteModal()}else jApply(p.j)}
-  else if(ev==="jcancel"){if(J&&+p.id===+J.id&&J.status==="pending"){const was=!!jMe()&&jInvId===J.id;J=null;renderBoard();if(was){modal(`<h3>Sanajahti peruttiin</h3><p>${p.by?esc(p.by)+" ei lähtenyt mukaan.":"Kaikki eivät hyväksyneet ajoissa."}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}}}
+  else if(ev==="jupd"){if(p.now)srvOff=+p.now-Date.now();if(J&&J.status==="pending"&&+p.j.id===+J.id){J=p.j;const mm=jMe();if(jInvId===J.id&&!$("modal").hidden&&mm&&!mm[4])jInviteModal()}else jApply(p.j)}
+  else if(ev==="jcancel"){if(J&&+p.id===+J.id&&J.status==="pending"){const was=!!jMe()&&jInvId===J.id;J=null;renderBoard();if(was){modal(`<h3>Sanajahti peruttiin</h3><p>${p.creator?esc(p.by)+" perui kisan.":"Mukaan lähti alle 3 pelaajaa."}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}}}
   else if(ev==="jstart"){if(p.now)srvOff=+p.now-Date.now();closeModal();JW=[];jEnter(p.j)}
   else if(ev==="jword"){if(J&&+p.id===+J.id){JW.push([p.name,+p.n,+p.t]);jRender();jFx(p.name,+p.n)}}
   else if(ev==="jend"){jEnd(p)}
@@ -968,7 +968,7 @@ async function jSync(){
     const t0=Date.now(),r=await sbFetch("rpc/jahti_state",{method:"POST",body:"{}"}),t1=Date.now();if(!r)return;
     srvOff=+r.now-(t0+t1)/2;const j=r.j;
     if(j&&j.status==="active"){JW=(r.w||[]).map(x=>[x[0],+x[1],+x[2]]);if(!J||+J.id!==+j.id||J.status!=="active")jEnter(j);else jApply(j)}
-    else if(j&&j.status==="pending"){const fresh=!J||+J.id!==+j.id;J=j;JW=[];const me=jMe();if(me&&!me[1]&&(fresh||$("modal").hidden))jInviteModal()}
+    else if(j&&j.status==="pending"){const fresh=!J||+J.id!==+j.id;J=j;JW=[];const me=jMe();if(me&&!me[1]&&!me[4]&&(fresh||$("modal").hidden))jInviteModal()}
     else if(J&&J.status==="active")jExit();
     else J=null;
     renderBoard();
