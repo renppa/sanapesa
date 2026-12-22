@@ -154,7 +154,7 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .nick input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 </style>
   <div class="leftcol side">
-  <aside class="board card" aria-labelledby="lbh"><button type="button" class="gear" id="gearBtn" aria-label="Asetukset" title="Asetukset"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p<br>Viikon eniten sanoja 1 p</div>
+  <aside class="board card" aria-labelledby="lbh"><button type="button" class="jbtn" id="jBtn" hidden>Sanajahti</button><button type="button" class="gear" id="gearBtn" aria-label="Asetukset" title="Asetukset"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button type="button" class="info" id="lbInfo" aria-label="Mistä pisteet tulevat?" hidden>i</button><div class="infotip" id="lbTip" hidden>Päivän voitto 3 p<br>Päivän sana ensimmäisenä 1 p<br>Viikon eniten sanoja 1 p</div>
     <div class="bh"><h2 id="lbh">Tulostaulu</h2>
       <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-t="day">Tänään</button><button role="tab" aria-selected="false" data-t="all">Sarjataulukko</button></div></div>
     <form id="nick" class="nick" hidden><label for="nickIn">Nimimerkkisi tulostaululle</label><div><input id="nickIn" maxlength="24" autocomplete="nickname" placeholder="esim. Henri" required><button class="pill" type="submit">Tallenna</button></div></form>
@@ -198,6 +198,33 @@ tr.me td:first-child{border-radius:8px 0 0 8px}tr.me td:last-child{border-radius
 .stakes{display:flex;gap:10px;margin:0 0 14px}.stakes div{flex:1;background:var(--tile);border-radius:12px;padding:8px 12px}.stakes span{display:block;font-size:12px;color:var(--mute)}.stakes b{font-size:16px}.stakes div:first-child b{color:#3aa35a}.stakes div:last-child b{color:var(--acc)}
 .mbtns{display:flex;gap:10px;justify-content:flex-end}
 .mb{height:42px;padding:0 20px;border-radius:21px;background:var(--tile);font-weight:600}.mb.p{background:var(--acc);color:var(--accInk)}
+.jbtn{position:absolute;top:9px;right:44px;height:28px;padding:0 12px;border-radius:14px;background:var(--acc);color:#2a1512;font-size:13px;font-weight:700}.jbtn:hover{filter:brightness(1.06)}
+.jwrap{position:relative;background:#262222;border-radius:16px;padding:14px 18px 10px 14px}
+.jbars{display:flex;flex-direction:column;gap:14px;padding:6px 0}
+.jlane{position:relative;height:32px;margin-right:38px}
+.jtr{position:absolute;left:0;right:0;top:7px;height:18px;border-radius:9px;background:#3a3332}
+.jfl{position:absolute;left:0;top:7px;height:18px;width:0;border-radius:9px;overflow:hidden;transition:width .55s cubic-bezier(.3,1.4,.5,1)}
+.jfl i{position:absolute;inset:0;border-radius:9px}
+.jglow{position:absolute;top:-6px;width:44px;height:44px;border-radius:50%;left:0;transform:translateX(-50%);transition:left .55s cubic-bezier(.3,1.4,.5,1);animation:jbr 1.2s ease-in-out infinite alternate;pointer-events:none}
+@keyframes jbr{from{opacity:.5;transform:translateX(-50%) scale(.85)}to{opacity:1;transform:translateX(-50%) scale(1.1)}}
+.jini{position:absolute;top:1px;left:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;transform:translateX(-50%);border:3px solid #262222;transition:left .55s cubic-bezier(.3,1.4,.5,1);z-index:2}
+.jini.bump{animation:jbump .45s ease-out}
+@keyframes jbump{0%{transform:translateX(-50%) scale(1)}40%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%) scale(1)}}
+.jn{position:absolute;right:-36px;top:7px;width:30px;text-align:right;font-size:13px;font-weight:700;color:#a8938a}
+.jlane.lead .jn{color:#f6dccd}
+.jpop{position:absolute;top:-8px;font-size:13px;font-weight:800;transform:translateX(-50%);animation:jpop 1s ease-out forwards;pointer-events:none;z-index:3}
+@keyframes jpop{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}20%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-22px)}}
+.jspark{position:absolute;top:14px;width:5px;height:5px;border-radius:50%;pointer-events:none;animation:jsp .8s ease-out forwards;z-index:1}
+@keyframes jsp{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.jwrap .arpz{border-radius:16px;z-index:5;background:rgba(20,16,16,.9);padding:12px;gap:8px}.jwrap .arpz b{font-size:22px}.jwrap .arpz>span{font-size:13px;line-height:1.4}.jwrap .arrdy{flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:13px}
+body.arpaused .jwrap{min-height:330px}
+.jpl{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.jav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+.jst{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;background:var(--tile);color:var(--mute)}.jst.ok{background:#dff3e4;color:#1e6b35}
+.jprize{background:var(--tile);border-radius:12px;padding:8px 12px;font-size:13px;margin:12px 0 4px}.jprize b{color:var(--acc)}
+.jest{font-size:12px;color:var(--mute);margin:-4px 0 10px}
+body.jahti .armini{display:none}
+@media (prefers-reduced-motion:reduce){.jglow,.jini.bump{animation:none}.jfl,.jini,.jglow{transition:none}}
 .arenabox{display:none}
 body.arena .daynav,body.arena .rank,body.arena .prog,body.arena .found{display:none}
 body.arena .play{grid-template-columns:minmax(0,1fr) 240px;column-gap:20px;align-items:center;padding-top:10px}
@@ -339,6 +366,7 @@ let mt;
 function say(t,good){clearTimeout(mt);$("msg").innerHTML=`<span class="${good?"good":""}">${esc(t)}</span>`;mt=setTimeout(()=>$("msg").innerHTML="",1800)}
 function bad(t){say(t);const e=$("entry");e.classList.remove("shake");void e.offsetWidth;e.classList.add("shake");cur="";setTimeout(renderEntry,300)}
 function submit(){
+  if(typeof J!=="undefined"&&J&&J.status==="active"&&jMe())return jSubmit();
   if(typeof M!=="undefined"&&M&&M.status==="active"&&arMine())return arSubmit();
   if(view!==today)return;
   const w=cur;if(!w)return;
@@ -681,7 +709,7 @@ function arSvg(R,big,frac){frac=frac||0;
 }
 let arR=null;
 function arRender(){
-  if(!M||M.status!=="active"){$("arenaBox").innerHTML="";$("arMini").hidden=true;$("feed").hidden=false;$("feedEmpty").hidden=$("feed").children.length>0;return}
+  if(!M||M.status!=="active"){if(typeof J!=="undefined"&&J&&J.status==="active")return;$("arenaBox").innerHTML="";$("arMini").hidden=true;$("feed").hidden=false;$("feedEmpty").hidden=$("feed").children.length>0;return}
   const now=srvNow(),gm=Math.max(0,gameMs(now)),k=Math.floor(gm/AR.TICK),endK=300000/AR.TICK;
   simTo(Math.min(k,endK));
   const frac=M.pausedAt||k>=endK?1:(gm/AR.TICK)-k;
@@ -763,6 +791,7 @@ function arIncoming(p){
   countdown(secs,"mCd","mBar",()=>closeModal());
 }
 function arEvent(ev,p){
+  if(ev&&ev[0]==="j")return jEvent(ev,p);
   if(ev==="challenge"){arBusy=true;renderBoard();arIncoming(p)}
   else if(ev==="declined"){arBusy=false;renderBoard();if(nick&&nameKey(p.a)===nameKey(nick)){modal(`<h3>Haaste hylättiin</h3><p>${esc(p.b)} ei ottanut haastetta vastaan.</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}}
   else if(ev==="start"){arBusy=true;closeModal();if(p.now)srvOff=+p.now-Date.now();MS=[];MS._id=p.id;arEnterMatch(p)}
@@ -789,7 +818,7 @@ async function arEnd(p){
 let arBusy=false;
 function wsConnect(){
   try{ws=new WebSocket(`${SB.url.replace("https","wss")}/realtime/v1/websocket?apikey=${encodeURIComponent(SB.key)}&vsn=1.0.0`)}catch(e){return wsRetry()}
-  ws.onopen=()=>{wsOk=true;wsTry=0;ws.send(JSON.stringify({topic:"realtime:arena",event:"phx_join",payload:{config:{broadcast:{ack:false,self:false},presence:{key:""},private:false}},ref:"1",join_ref:"1"}));clearInterval(wsHb);wsHb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(Date.now())}))},25000);arSync()};
+  ws.onopen=()=>{wsOk=true;wsTry=0;ws.send(JSON.stringify({topic:"realtime:arena",event:"phx_join",payload:{config:{broadcast:{ack:false,self:false},presence:{key:""},private:false}},ref:"1",join_ref:"1"}));clearInterval(wsHb);wsHb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(Date.now())}))},25000);arSync();if(typeof jSync==="function")jSync()};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.event==="broadcast"&&m.payload){const p=m.payload.payload||{};arEvent(m.payload.event,p)}};
   ws.onclose=()=>{wsOk=false;clearInterval(wsHb);wsRetry()};
   ws.onerror=()=>{try{ws.close()}catch(_){}}
@@ -813,6 +842,139 @@ function arInit(){
   $("lb").addEventListener("click",e=>{const b=e.target.closest("button.swd");if(!b||b.disabled)return;arChallenge(b.dataset.n)});
   $("arenaBox").addEventListener("click",e=>{if(e.target.closest("#arPause,#arResume"))arPauseToggle()});
 }
+/* ---------- SANAJAHTI ---------- */
+const JCOL=[["#fb5a49","#ffc9c2","#2a1512"],["#3fb8e0","#c9eef9","#062a33"],["#e58ccb","#fbd6ee","#4b1528"],["#86c95e","#dcf3cc","#173404"],["#ffb547","#ffe6bd","#4a2c00"],["#a98cf0","#e3d9ff","#25155a"],["#5fd3b0","#cdf5ea","#063a2c"],["#f08c5a","#ffd9c4","#4a1d06"]];
+let J=null,JW=[],JP=null,jUsed=new Set(),jEndSent=false,jLoopT=null,jInvId=null,jSeen=0;
+const jMe=()=>J&&nick&&(J.players||[]).find(p=>nameKey(p[0])===nameKey(nick));
+const jCol=n=>{const i=(J.players||[]).findIndex(p=>nameKey(p[0])===nameKey(n));return JCOL[(i<0?0:i)%JCOL.length]};
+const jLimit=g=>g>=100?9:g>=80?7:5;
+function jGameMs(t){let g=t-J.start;for(const [f,to] of (J.pauses||[])){if(t>f)g-=Math.min(t,to)-f}if(J.pausedAt&&t>J.pausedAt)g-=t-J.pausedAt;return g}
+function jTotals(){const m={};(J.players||[]).forEach(p=>m[nameKey(p[0])]=0);for(const [n,l] of JW){const k=nameKey(n);m[k]=(m[k]||0)+(+l)}return m}
+function jCreate(){
+  if(!nick){showNick();return}
+  if(J&&(J.status==="pending"||J.status==="active"))return say("Sanajahti on jo käynnissä");
+  let g=60;const est={60:"noin 10–12 sanaa",80:"noin 13–16 sanaa",100:"noin 17–20 sanaa"};
+  modal(`<h3>Aloita Sanajahti</h3><p>Kutsu lähtee kaikille pelaajille. Kisa alkaa, kun kaikki ovat hyväksyneet. Kaikki pelaavat samalla uudella kirjainringillä, ja jokaisen sanan kirjaimet vievät palkkia eteenpäin.</p><div class="hpsel"><span>Maali</span><button type="button" class="hpb jg on" data-g="60">60</button><button type="button" class="hpb jg" data-g="80">80</button><button type="button" class="hpb jg" data-g="100">100</button></div><p class="jest" id="jEst">kirjainta · ${est[60]} · aikaa ${jLimit(60)} min</p><div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Lähetä kutsu</button></div>`);
+  document.querySelectorAll(".jg").forEach(b=>b.onclick=()=>{g=+b.dataset.g;document.querySelectorAll(".jg").forEach(x=>x.classList.toggle("on",x===b));$("jEst").textContent=`kirjainta · ${est[g]} · aikaa ${jLimit(g)} min`});
+  $("mNo").onclick=closeModal;
+  $("mYes").onclick=async()=>{
+    const r=await sbFetch("rpc/jahti_create",{method:"POST",body:JSON.stringify({p_name:nick,p_goal:g})}).catch(()=>null);
+    if(!r||!r.ok){modal(`<h3>Sanajahti ei onnistunut</h3><p>${esc((r&&r.err)||"Yhteysvirhe")}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal;return}
+    if(r.now)srvOff=+r.now-Date.now();jSetPending(r.j);
+  };
+}
+function jSetPending(j){J=j;JW=[];jInviteModal()}
+function jInviteModal(){
+  if(!J||J.status!=="pending")return;const me=jMe();if(!me)return;
+  jInvId=J.id;
+  const left=Math.max(1,60-Math.floor((srvNow()-(+J.created||srvNow()))/1000));
+  const rows=(J.players||[]).map(p=>{const c=jCol(p[0]);return `<div class="jpl"><span class="jav" style="background:${c[0]};color:${c[2]}">${esc([...p[0]][0].toUpperCase())}</span>${esc(p[0])}<span class="jst ${p[1]?"ok":""}">${p[1]?"✓ mukana":"odottaa…"}</span></div>`}).join("");
+  const btns=me[1]?`<p class="jest">Odotetaan muita pelaajia…</p><div class="mbtns"><button type="button" class="mb" id="mNo">Peru kisa</button></div>`:`<div class="mbtns"><button type="button" class="mb" id="mNo">Ei nyt</button><button type="button" class="mb p" id="mYes">Olen mukana</button></div>`;
+  modal(`<h3>Sanajahti</h3><p>${esc(J.creator)} kutsuu Sanajahtiin. Maali <b>${+J.goal} kirjainta</b>, aikaa ${jLimit(+J.goal)} minuuttia. Kisa alkaa, kun kaikki ovat mukana.</p>${rows}<div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbig" id="mCd">${left}</div><div class="mbar"><i id="mBar"></i></div>${btns}`);
+  const ans=a=>{sbFetch("rpc/jahti_answer",{method:"POST",body:JSON.stringify({p_id:J.id,p_name:nick,p_accept:a})}).then(r=>{if(r&&!r.ok)say(r.err||"Ei onnistunut")}).catch(()=>{});if(!a){closeModal()}};
+  $("mNo").onclick=()=>ans(false);if($("mYes"))$("mYes").onclick=()=>{me[1]=true;ans(true);jInviteModal()};
+  countdown(left,"mCd","mBar",()=>closeModal());
+}
+function jEnter(j){
+  J={...j,status:"active"};jEndSent=false;
+  if(view!==today){view=today;renderDay()}
+  const box=jMe()?$("arenaBox"):$("arMini");box.innerHTML="";box._jb=null;
+  if(jMe()){JP=arPuzzle(J.code);jUsed=new Set();document.body.classList.add("arena","jahti");HV=JP;outer=JP.letters.filter(c=>c!==JP.center);cur="";renderHive();renderEntry()}
+  clearInterval(jLoopT);jLoopT=setInterval(jRender,250);jRender();
+}
+function jApply(j){if(!J||+j.id!==+J.id)return;J.players=j.players;J.pauses=j.pauses||[];J.pausedAt=j.pausedAt||null;J.pausedBy=j.pausedBy;if(j.end)J.end=+j.end;jRender()}
+function jBars(box){
+  const tot=jTotals(),g=+J.goal,lead=Math.max(0,...Object.values(tot));
+  if(!box._jb||box._jb!==J.id){
+    box.querySelector(".jbars").innerHTML=(J.players||[]).map(p=>{const c=jCol(p[0]),k=nameKey(p[0]);return `<div class="jlane" data-k="${esc(k)}"><div class="jtr"></div><div class="jglow" style="background:radial-gradient(circle,${c[0]}cc 0,${c[0]}55 40%,transparent 70%)"></div><div class="jfl"><i style="background:linear-gradient(90deg,transparent,${c[0]}55 40%,${c[0]})"></i></div><div class="jini" style="background:${c[0]};color:${c[2]}" title="${esc(p[0])}">${esc([...p[0]][0].toUpperCase())}</div><span class="jn">${tot[k]||0}</span></div>`}).join("");
+    box._jb=J.id;
+  }
+  box.querySelectorAll(".jlane").forEach(L=>{const v=Math.min(tot[L.dataset.k]||0,g),w=v/g*100+"%";L.querySelector(".jfl").style.width=w;L.querySelector(".jini").style.left=w;L.querySelector(".jglow").style.left=w;L.querySelector(".jn").textContent=v;L.classList.toggle("lead",v>0&&v===lead)});
+}
+function jFx(name,n){
+  const box=jMe()?$("arenaBox"):$("arMini");if(!box||document.documentElement.hasAttribute("data-reduce-motion")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const L=[...box.querySelectorAll(".jlane")].find(x=>x.dataset.k===nameKey(name));if(!L)return;
+  const c=jCol(name),ini=L.querySelector(".jini"),left=ini.style.left;
+  ini.classList.remove("bump");void ini.offsetWidth;ini.classList.add("bump");
+  const pp=document.createElement("span");pp.className="jpop";pp.style.left=left;pp.style.color=c[1];pp.textContent="+"+n;L.appendChild(pp);setTimeout(()=>pp.remove(),1000);
+  for(let k=0;k<6;k++){const sp=document.createElement("span");sp.className="jspark";sp.style.left=`calc(${left} - 2px)`;sp.style.background=c[1];sp.style.setProperty("--dx",(Math.random()*30-22)+"px");sp.style.setProperty("--dy",(Math.random()*30-15)+"px");L.appendChild(sp);setTimeout(()=>sp.remove(),800)}
+}
+function jRender(){
+  if(!J||J.status!=="active")return;
+  const me=jMe(),box=me?$("arenaBox"):$("arMini");
+  if(!me){$("arMini").hidden=false;$("feed").hidden=true;$("feedEmpty").hidden=true}
+  if(!box.querySelector(".jwrap")){box.innerHTML='<div class="arh"></div><div class="jwrap"><div class="jbars"></div><div class="arp"></div></div>';box._h=box._p="";box._jb=null}
+  const now=srvNow(),lim=+J.end-+J.start,gm=Math.max(0,jGameMs(now)),left=Math.max(0,Math.ceil((lim-gm)/1000)),pre=now<J.start;
+  const pl=me?2-(+me[3]||0):0;
+  const pbtn=me&&!pre&&!J.pausedAt?`<button type="button" class="arpause" id="jPause" ${pl<=0?"disabled":""}>⏸ Tauko (${pl})</button>`:"";
+  const head=`<div class="arhead"><span>Sanajahti</span>${pbtn}<span class="artime">${pre?"Alkaa "+Math.ceil((J.start-now)/1000):Math.floor(left/60)+":"+String(left%60).padStart(2,"0")}</span></div>`;
+  const meReady=me&&me[2];
+  const pz=J.pausedAt?`<div class="arpz"><b>Tauko</b><span>${esc(J.pausedBy||"")} pysäytti kisan. Kirjaimet ovat piilossa. Peli jatkuu, kun kaikki ovat valmiita.</span><div class="arrdy">${(J.players||[]).map(p=>`<span>${esc(p[0])} ${p[2]?'<em class="ok">✓ valmis</em>':'<em>odottaa</em>'}</span>`).join("")}</div>${me?(meReady?'<span>Odotetaan muita…</span>':'<button type="button" class="mb p" id="jResume">Valmis jatkamaan</button>'):""}</div>`:"";
+  document.body.classList.toggle("arpaused",!!(me&&J.pausedAt));
+  if(box._h!==head){box._h=head;box.querySelector(".arh").innerHTML=head}
+  if(box._p!==pz){box._p=pz;box.querySelector(".arp").innerHTML=pz}
+  jBars(box);
+  if(me&&!J.pausedAt&&!jEndSent&&now>+J.end+1500){jEndSent=true;sbFetch("rpc/jahti_end",{method:"POST",body:JSON.stringify({p_id:J.id})}).catch(()=>{})}
+}
+function jSubmit(){
+  const w=cur;if(!w)return;
+  if(J.pausedAt)return bad("Tauko");
+  if(srvNow()<J.start)return bad("Odota alkua");
+  if(w.length<4)return bad("Liian lyhyt");
+  if(![...w].every(c=>JP.letters.includes(c)))return bad("Vääriä kirjaimia");
+  if(!w.includes(JP.center))return bad("Keskikirjain puuttuu");
+  if(jUsed.has(w))return bad("Käytit jo tämän");
+  if(!JP.words.has(w))return bad("Ei sanalistalla");
+  jUsed.add(w);cur="";renderEntry();say(`+${w.length}`,true);
+  sbFetch("rpc/jahti_word",{method:"POST",body:JSON.stringify({p_id:J.id,p_name:nick,p_word:w})}).then(r=>{if(r&&!r.ok){jUsed.delete(w);say(r.err||"Ei onnistunut")}}).catch(()=>{jUsed.delete(w);say("Yhteysvirhe")});
+}
+function jPauseToggle(){sbFetch("rpc/jahti_pause",{method:"POST",body:JSON.stringify({p_id:J.id,p_name:nick})}).then(r=>{if(r&&r.ok&&r.j)jApply(r.j);else if(r&&r.err)say(r.err)}).catch(()=>{})}
+function jExit(){
+  clearInterval(jLoopT);const wasMe=!!jMe();J=null;JW=[];
+  document.body.classList.remove("jahti","arpaused");
+  if(wasMe&&!(typeof M!=="undefined"&&M&&M.status==="active")){document.body.classList.remove("arena");HV=P;outer=P.letters.filter(c=>c!==P.center);cur="";renderHive();renderEntry();$("arenaBox").innerHTML=""}
+  $("arMini").innerHTML="";arRender();renderBoard();
+}
+async function jEnd(p){
+  if(!J||+p.id!==+J.id)return;
+  const me=jMe();J.status="done";clearInterval(jLoopT);
+  if(me){
+    const before=new Set(found);await syncMine();
+    const got=found.filter(w=>!before.has(w)),lost=[...before].filter(w=>!found.includes(w));
+    const iWon=p.winner&&nameKey(p.winner)===nameKey(nick);
+    const msg=!p.winner?"Kukaan ei ehtinyt maaliin yksin kärjessä, joten sanoja ei siirtynyt.":iWon?(got.length?`Voitit Sanajahdin! Sait sanat <b>${got.map(esc).join(", ")}</b>.`:"Voitit Sanajahdin! Muilla ei ollut sanoja, joita sinulla ei ole."):(lost.length?`${esc(p.winner)} voitti. Annoit sanan <b>${esc(lost[0])}</b>.`:`${esc(p.winner)} voitti. Sinulla ei ollut sanaa annettavaksi.`);
+    modal(`<h3>${!p.winner?"Tasapeli":iWon?"🏆 Voitto!":"Sanajahti päättyi"}</h3><p>${msg}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">Takaisin peliin</button></div>`);
+    $("mOk").onclick=closeModal;setTimeout(jExit,300);
+  }else{
+    $("arMini").innerHTML=`<div class="arhead"><span>Sanajahti</span></div><p class="arres">${p.winner?esc(p.winner)+" voitti Sanajahdin!":"Sanajahti päättyi tasan."}</p>`;
+    setTimeout(jExit,6000);
+  }
+}
+function jEvent(ev,p){
+  if(ev==="jinvite"){if(p.now)srvOff=+p.now-Date.now();J=p.j;JW=[];renderBoard();jInviteModal()}
+  else if(ev==="jupd"){if(p.now)srvOff=+p.now-Date.now();if(J&&J.status==="pending"&&+p.j.id===+J.id){J=p.j;if(jInvId===J.id&&!$("modal").hidden)jInviteModal()}else jApply(p.j)}
+  else if(ev==="jcancel"){if(J&&+p.id===+J.id&&J.status==="pending"){const was=!!jMe()&&jInvId===J.id;J=null;renderBoard();if(was){modal(`<h3>Sanajahti peruttiin</h3><p>${p.by?esc(p.by)+" ei lähtenyt mukaan.":"Kaikki eivät hyväksyneet ajoissa."}</p><div class="mbtns"><button type="button" class="mb p" id="mOk">OK</button></div>`);$("mOk").onclick=closeModal}}}
+  else if(ev==="jstart"){if(p.now)srvOff=+p.now-Date.now();closeModal();JW=[];jEnter(p.j)}
+  else if(ev==="jword"){if(J&&+p.id===+J.id){JW.push([p.name,+p.n,+p.t]);jRender();jFx(p.name,+p.n)}}
+  else if(ev==="jend"){jEnd(p)}
+}
+async function jSync(){
+  try{
+    const t0=Date.now(),r=await sbFetch("rpc/jahti_state",{method:"POST",body:"{}"}),t1=Date.now();if(!r)return;
+    srvOff=+r.now-(t0+t1)/2;const j=r.j;
+    if(j&&j.status==="active"){JW=(r.w||[]).map(x=>[x[0],+x[1],+x[2]]);if(!J||+J.id!==+j.id||J.status!=="active")jEnter(j);else jApply(j)}
+    else if(j&&j.status==="pending"){const fresh=!J||+J.id!==+j.id;J=j;JW=[];const me=jMe();if(me&&!me[1]&&(fresh||$("modal").hidden))jInviteModal()}
+    else if(J&&J.status==="active")jExit();
+    else J=null;
+    renderBoard();
+  }catch(e){}
+}
+function jInit(){
+  $("jBtn").hidden=false;$("jBtn").onclick=e=>{e.stopPropagation();jCreate()};
+  $("arenaBox").addEventListener("click",e=>{if(e.target.closest("#jPause,#jResume"))jPauseToggle()});
+  jSync();setInterval(()=>{if(!wsOk&&!document.hidden)jSync()},8000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)jSync()});
+}
 async function startSb(){
   mode="sb";bonusOn=true;renderProgress();document.querySelector(".leftcol").appendChild($("chat"));$("chat").hidden=false;chatOpen=true;
   nick=lsGet("sanapesa:nick")||"";
@@ -822,7 +984,7 @@ async function startSb(){
   sbFetch("rpc/custom_words2",{method:"POST",body:JSON.stringify({p_name:nick||""})}).then(list=>{if(!Array.isArray(list))return;lsSet("sanapesa:custom",JSON.stringify(list));if(mergeCustom(list,today)){const oldP=P;P=puzzleFor(today);if(HV===oldP)HV=P;MAX=P.list.reduce((a,w)=>a+(w.length===4?1:w.length)+(P.pang.has(w)?7:0),0);TOTAL=P.list.length;renderProgress()}}).catch(()=>{});
   if(nick)await pinFlow();
   await syncMine();
-  arInit();
+  arInit();jInit();
   if(nick&&found.length&&(!sbToday[uid]||+sbToday[uid][2]<points()))save();
   schedule();
   document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(pollT);else{syncMine();pollNow()}});
