@@ -222,6 +222,7 @@ body.arpaused .jwrap{min-height:330px}
 .jav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
 .jst{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;background:var(--tile);color:var(--mute)}.jst.ok{background:#dff3e4;color:#1e6b35}
 .jprize{background:var(--tile);border-radius:12px;padding:8px 12px;font-size:13px;margin:12px 0 4px}.jprize b{color:var(--acc)}
+.mdlg .mbtns.jc{justify-content:center!important;margin-top:24px!important}
 .jest{font-size:12px;color:var(--mute);margin:-4px 0 10px}
 body.jahti .armini{display:none}
 @media (prefers-reduced-motion:reduce){.jglow,.jini.bump{animation:none}.jfl,.jini,.jglow{transition:none}}
@@ -854,7 +855,7 @@ function jCreate(){
   if(!nick){showNick();return}
   if(J&&(J.status==="pending"||J.status==="active"))return say("Sanajahti on jo käynnissä");
   let g=60;const est={60:"noin 10–12 sanaa",80:"noin 13–16 sanaa",100:"noin 17–20 sanaa"};
-  modal(`<h3>Aloita Sanajahti</h3><p>Kutsu lähtee kaikille pelaajille. Kisa alkaa, kun kaikki ovat hyväksyneet. Kaikki pelaavat samalla uudella kirjainringillä, ja jokaisen sanan kirjaimet vievät palkkia eteenpäin.</p><div class="hpsel"><span>Maali</span><button type="button" class="hpb jg on" data-g="60">60</button><button type="button" class="hpb jg" data-g="80">80</button><button type="button" class="hpb jg" data-g="100">100</button></div><p class="jest" id="jEst">kirjainta · ${est[60]} · aikaa ${jLimit(60)} min</p><div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbtns"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Lähetä kutsu</button></div>`);
+  modal(`<h3>Aloita Sanajahti</h3><p>Kutsu lähtee kaikille pelaajille. Kisa alkaa, kun kaikki ovat hyväksyneet. Kaikki pelaavat samalla uudella kirjainringillä, ja jokaisen sanan kirjaimet vievät palkkia eteenpäin.</p><div class="hpsel"><span>Maali</span><button type="button" class="hpb jg on" data-g="60">60</button><button type="button" class="hpb jg" data-g="80">80</button><button type="button" class="hpb jg" data-g="100">100</button></div><p class="jest" id="jEst">kirjainta · ${est[60]} · aikaa ${jLimit(60)} min</p><div class="jprize">Palkinto: voittaja saa <b>jokaiselta häviäjältä tämän pisimmän päivän sanan</b>, jota voittajalla ei vielä ole.</div><div class="mbtns jc"><button type="button" class="mb" id="mNo">Peruuta</button><button type="button" class="mb p" id="mYes">Lähetä kutsu</button></div>`);
   document.querySelectorAll(".jg").forEach(b=>b.onclick=()=>{g=+b.dataset.g;document.querySelectorAll(".jg").forEach(x=>x.classList.toggle("on",x===b));$("jEst").textContent=`kirjainta · ${est[g]} · aikaa ${jLimit(g)} min`});
   $("mNo").onclick=closeModal;
   $("mYes").onclick=async()=>{
