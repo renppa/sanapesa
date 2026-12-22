@@ -254,6 +254,7 @@ body.arpaused .entry span:not(.caret){visibility:hidden}
 .chatlog{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .cmsg{max-width:85%;align-self:flex-start;background:var(--tile);border-radius:12px 12px 12px 4px;padding:6px 10px;overflow-wrap:anywhere}
 .cmsg.me{align-self:flex-end;background:var(--acc);color:var(--accInk);border-radius:12px 12px 4px 12px}
+.cmsg.sys{align-self:center;max-width:95%;background:#2a1512;color:#f6dccd;border-radius:12px;text-align:center;font-size:13px}.cmsg.sys .who{color:var(--acc);opacity:1}.sysrl{display:block;margin:6px auto 2px;height:26px;padding:0 12px;border-radius:13px;background:var(--acc);color:#2a1512;font-size:12px;font-weight:700}
 .cmsg .who{display:block;font-size:12px;font-weight:700;opacity:.8}
 .cmsg time{display:block;font-size:11px;opacity:.6;text-align:right;margin-top:2px}
 .chatin{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);align-items:center}
@@ -555,7 +556,7 @@ function renderChat(){
   $("chatBadge").hidden=!unread;$("chatBadge").textContent=unread>99?"99+":unread;
   if(!chatMsgs.length){log.innerHTML='<p class="chatnote">Ei vielä viestejä.</p>';return}
   const me=nameKey(nick||"");
-  log.innerHTML=chatMsgs.map(m=>{const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${stk(esc(m[2]))}</div>`}).join("");
+  log.innerHTML=chatMsgs.map(m=>{if(nameKey(m[1])===nameKey("Ylläpito"))return `<div class="cmsg sys"><span class="who">Ylläpito</span>${esc(m[2])}${/päivit/i.test(m[2])?`<button type="button" class="sysrl" onclick="location.reload()">Päivitä nyt</button>`:""}</div>`;const mine=me&&nameKey(m[1])===me;return `<div class="cmsg${mine?" me":""}">${mine?"":`<span class="who">${esc(m[1])}</span>`}${stk(esc(m[2]))}</div>`}).join("");
   if(atBottom||chatOpen)log.scrollTop=log.scrollHeight;
 }
 function setChat(open){chatOpen=open;if(open){unread=0;renderChat();$("chatLog").scrollTop=$("chatLog").scrollHeight;if(nick)$("chatIn").focus();pollNow()}else{$("emojis").hidden=true;renderChat()}}
